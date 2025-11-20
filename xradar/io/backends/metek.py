@@ -478,23 +478,49 @@ class MRR2File:
 
 
 class MRR2ArrayWrapper(BackendArray):
-    def __init__(
-        self,
-        data,
-    ):
+
+    def __init__(self, data):
+        """Initialize the array wrapper with MRR2 data.
+        
+        Parameters
+        ----------
+        data : array-like
+            The array data to be wrapped
+        """
         self.data = data
         self.shape = data.shape
-        self.dtype = np.dtype("float64")
+        self.dtype = data.dtype if hasattr(data, 'dtype') else type(data)
 
     def __getitem__(self, key: tuple):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.OUTER_1VECTOR,
-            self._raw_indexing_method,
-        )
+        """Get item from wrapped array using numpy-style indexing.
+        
+        Parameters
+        ----------
+        key : tuple
+            Indexing key (can be slice, integer, etc.)
+            
+        Returns
+        -------
+        array-like
+            The indexed data
+        """
+        if not isinstance(key, tuple):
+            key = (key,)
+        return self._raw_indexing_method(key)
 
     def _raw_indexing_method(self, key: tuple):
+        """Perform the actual indexing operation on the data.
+        
+        Parameters
+        ----------
+        key : tuple
+            Indexing key
+            
+        Returns
+        ------- 
+        array-like
+            The indexed data
+        """
         return self.data[key]
 
 
