@@ -3076,10 +3076,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
                 wavelength = self.ingest_header["task_configuration"]["task_misc_info"][
                     "wavelength"
                 ]
-                if prod["func"] == decode_kdp:
-                    # get wavelength in cm
-                    kw.update({"wavelength": wavelength / 100})
-                    return prod["func"](data, **kw)
                 # PRF is normally used from product_hdr
                 # prf = self.product_hdr['product_end']['prf']
                 # but we can retrieve it from TASK_DSP_INFO, too
