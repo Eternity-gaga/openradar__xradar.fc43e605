@@ -496,7 +496,7 @@ class HplStore(AbstractDataStore):
         return FrozenDict()
 
 
-class HPLBackendEntrypoint(BackendEntrypoint):
+class HPLBackendEntrypoint():
     """Xarray BackendEntrypoint for Halo Photonics Doppler processed lidar data.
 
     Keyword Arguments
