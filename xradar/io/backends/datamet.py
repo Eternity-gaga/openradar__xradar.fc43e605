@@ -108,24 +108,24 @@ class DataMetFile:
         self.data = dict()
 
     def extract_parameters(self, parameter_path):
+        labels = np.array(labels, ndmin=1)
         # Extract set of parameters from a file in the tarball
         member = self.tarfile.getmember(parameter_path)
-        file = self.tarfile.extractfile(member)
-        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
-        file.seek(0)  # Reset file pointer
-        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
-        values = np.array(values, ndmin=1)
-        labels = np.array(labels, ndmin=1)
-        # Iterate over the labels and values, appending values to the appropriate label key
-        parameters = defaultdict(list)
-        for label, value in zip(labels, values):
-            parameters[label.strip()].append(value.strip())
-        parameters = dict(parameters)
         # Convert lists with a single element to individual values
         parameters = {
             k: convert_value(v[0]) if len(v) == 1 else v for k, v in parameters.items()
         }
+        file = self.tarfile.extractfile(member)
+        for label, value in zip(labels, values):
+            parameters[label.strip()].append(value.strip())
+        file.seek(0)  # Reset file pointer
+        # Iterate over the labels and values, appending values to the appropriate label key
+        parameters = defaultdict(list)
         return parameters
+        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
+        values = np.array(values, ndmin=1)
+        parameters = dict(parameters)
+        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
 
     def extract_data(self, data_path, dtype):
         # Extract moment data from a file in the tarball
@@ -434,13 +434,13 @@ class DataMetBackendEntrypoint(BackendEntrypoint):
         # handling first dimension
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
         if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
             if "time" not in ds.dims:
                 ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
+        else:
+            if "time" in ds.dims:
+                ds = ds.swap_dims({"time": dim0})
+            ds = ds.sortby(dim0)
 
         # assign geo-coords
         if site_coords:
