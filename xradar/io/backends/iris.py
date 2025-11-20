@@ -3603,7 +3603,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             Data Types to retrieve.
 
         """
-        sweep = self.data[sweep_number]
 
         # get selected data type names
         selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
