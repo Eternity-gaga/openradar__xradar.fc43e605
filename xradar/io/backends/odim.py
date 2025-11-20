@@ -531,37 +531,21 @@ def _get_h5netcdf_encoding(self, var):
 
     adapted from https://github.com/pydata/xarray/
     """
-    import h5py
-
-    # netCDF4 specific encoding
     encoding = {
-        "chunksizes": var.chunks,
-        "fletcher32": var.fletcher32,
-        "shuffle": var.shuffle,
+        "source": self._filename,
+        "original_shape": var.shape,
     }
-
-    # Convert h5py-style compression options to NetCDF4-Python
-    # style, if possible
-    if var.compression == "gzip":
-        encoding["zlib"] = True
-        encoding["complevel"] = var.compression_opts
-    elif var.compression is not None:
-        encoding["compression"] = var.compression
-        encoding["compression_opts"] = var.compression_opts
-
-    # save source so __repr__ can detect if it's local or not
-    encoding["source"] = self._filename
-    encoding["original_shape"] = var.shape
-
-    vlen_dtype = h5py.check_dtype(vlen=var.dtype)
-    if vlen_dtype is str:
-        encoding["dtype"] = str
-    # todo: this might be removed, since xarray is capable from version 2023.X.Y
-    elif vlen_dtype is not None:  # pragma: no cover
-        # xarray doesn't support writing arbitrary vlen dtypes yet.
-        pass
-    else:
-        encoding["dtype"] = var.dtype
+    
+    for k in var.attrs:
+        if k in ["_FillValue", "missing_value", "scale_factor", "add_offset"]:
+            encoding[k] = var.attrs[k]
+    
+    if var.filters() is not None:
+        encoding.update(var.filters())
+    
+    if var.chunks is not None:
+        encoding["chunksizes"] = var.chunks
+    
     return encoding
 
 

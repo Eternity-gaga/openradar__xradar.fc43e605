@@ -128,6 +128,11 @@ def decompress(data):
     ----------
     data : str
         (from xml) data string containing compressed data.
+
+    Returns
+    -------
+    bytes
+        Decompressed data
     """
     return zlib.decompress(data)
 
