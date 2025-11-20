@@ -386,9 +386,6 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order="<"):
     # get format and substructures of dictionary
     fmt, sub = _get_fmt_string(dictionary, retsub=True, byte_order=byte_order)
 
-    # unpack into OrderedDict
-    data = OrderedDict(zip(dictionary, struct.unpack(fmt, buffer)))
-
     # remove spares
     if not rawdata:
         keys_to_remove = [k for k in data.keys() if k.startswith("spare")]
