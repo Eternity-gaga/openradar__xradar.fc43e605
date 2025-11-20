@@ -94,8 +94,8 @@ def antenna_to_cartesian(
     # take site altitude into account
     sr = R + site_altitude
 
-    z = (2.0 * np.sin(theta_e) * r * sr + r**2 + sr**2) ** 0.5 - R
-    s = R * np.arcsin(r * np.cos(theta_e) / (R + z))  # arc length in m.
+    z = (2.0 * r * sr + sr**2) - R
+    s = R * np.arcsin(r / (R + z))  # arc length in m.
     x = np.sin(theta_a) * s
     y = np.cos(theta_a) * s
     return x, y, z
