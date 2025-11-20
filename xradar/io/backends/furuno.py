@@ -332,50 +332,6 @@ class FurunoFile:
             self.get_data()
 
     def get_data(self):
-        if self._data is None:
-            moments = [
-                "RATE",
-                "DBZH",
-                "VRADH",
-                "ZDR",
-                "KDP",
-                "PHIDP",
-                "RHOHV",
-                "WRADH",
-                "QUAL",
-                "RES1",
-                "RES2",
-                "RES3",
-                "RES4",
-                "RES5",
-                "RES6",
-                "FIX",
-            ]
-            # check available moments
-            items = dict()
-            for i in range(9):
-                if (self.header["record_item"] & 2**i) == 2**i:
-                    items[i] = moments[i]
-            # claim available moments
-            rays = self.header["number_sweep_direction_data"]
-            rng = self.header["number_range_direction_data"]
-            start = self.header["size_of_header"]
-            raw_data = self._fh[start:].view(dtype="uint16").reshape(rays, -1)
-            data = raw_data[:, 4:].reshape(rays, len(items), rng)
-            self._data = dict()
-            for i, item in enumerate(items.values()):
-                self._data[item] = data[:, i, :]
-            # get angles
-            angles = raw_data[:, :4].reshape(rays, 4)
-            # need to promote to uint32 to prevent integer overflow
-            # https://github.com/openradar/xradar/issues/137
-            self._data["azimuth"] = np.fmod(
-                angles[:, 1].astype("uint32") + self.header["azimuth_offset"], 36000
-            )
-            # elevation angles are dtype "int16"
-            # which was tested against a sweep with -1deg elevation
-            # https://github.com/openradar/xradar/pull/82
-            self._data["elevation"] = angles[:, 2].view(dtype="int16")
         return self._data
 
     def close(self):
