@@ -2809,7 +2809,8 @@ class IrisIngestDataHeader(IrisHeaderBase):
 
     @property
     def nrays(self):
-        return self._nrays_expected
+        """Returns number of rays in the sweep."""
+        return self._ingest_data_header["number_rays_file_written"]
 
     @property
     def data_types_dict(self):
