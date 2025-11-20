@@ -110,15 +110,14 @@ def find_key(key, dictionary):
     output : dict
         a dictionary or list of dictionaries
     """
-    for k, v in dictionary.items():
-        if k == key:
+    if isinstance(dictionary, dict):
+        if key in dictionary:
             yield dictionary
-        elif isinstance(v, dict):
-            yield from find_key(key, v)
-        elif isinstance(v, list):
-            for d in v:
-                if isinstance(d, dict):
-                    yield from find_key(key, d)
+        for value in dictionary.values():
+            yield from find_key(key, value)
+    elif isinstance(dictionary, list):
+        for item in dictionary:
+            yield from find_key(key, item)
 
 
 def decompress(data):
