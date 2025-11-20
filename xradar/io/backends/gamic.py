@@ -328,13 +328,6 @@ class GamicStore(AbstractDataStore):
         data = indexing.LazilyOuterIndexedArray(H5NetCDFArrayWrapper(name, self))
         encoding = _get_h5netcdf_encoding(self, var)
         encoding["group"] = self._group
-        # cheat attributes
-        if "moment" in name:
-            name, attrs = _get_gamic_variable_name_and_attrs({**var.attrs}, var.dtype)
-        elif "ray_header" in name:
-            return self.root.coordinates(dimensions, data, encoding)
-        else:
-            return {}
         return {name: Variable(dimensions, data, attrs, encoding)}
 
     def get_variables(self):
