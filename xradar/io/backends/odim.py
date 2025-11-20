@@ -701,10 +701,21 @@ class OdimStore(AbstractDataStore):
         manager = CachingFileManager(h5netcdf.File, filename, mode=mode, kwargs=kwargs)
         return cls(manager, group=group, lock=lock)
 
-    @property
-    def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
+    def get_variables(self):
+        return FrozenDict(
+            (k1, v1)
+            for k1, v1 in {
+                **{
+                    k: v
+                    for substore in self.substore
+                    for k, v in substore.get_variables().items()
+                },
+                **self.open_store_coordinates(),
+            }.items()
+        )
+
+    def open_store_coordinates(self):
+        return self.substore[0].open_store_coordinates()
 
     @property
     def substore(self):
@@ -731,25 +742,14 @@ class OdimStore(AbstractDataStore):
 
         return self._substore
 
-    def open_store_coordinates(self):
-        return self.substore[0].open_store_coordinates()
-
-    def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **{
-                    k: v
-                    for substore in self.substore
-                    for k, v in substore.get_variables().items()
-                },
-                **self.open_store_coordinates(),
-            }.items()
-        )
-
     def get_attrs(self):
         attributes = {"Conventions": "ODIM_H5/V2_2"}
         return FrozenDict(attributes)
+
+    @property
+    def filename(self):
+        with self._manager.acquire_context(False) as root:
+            return root.filename
 
 
 class OdimBackendEntrypoint(BackendEntrypoint):
