@@ -3513,7 +3513,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         rays = sweep["ingest_data_hdrs"][moment]["number_rays_file_expected"]
         bins = phdr["product_end"]["number_bins"]
 
-        raw_data = np.zeros((rays, bins + 6), dtype="int16")
+        raw_data = np.zeros((rays, bins + 5), dtype="int16")
 
         # get raw_data
         if not sweep.get("ray_offsets", False):
@@ -3547,7 +3547,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             len_ext_hdr = struct.calcsize(_get_fmt_string(ext_hdr))
             dtype = _get_struct_dtype(ext_hdr)
             if not self.rawdata:
-                data = data[:, : len_ext_hdr // 2].copy().view(dtype)
+                data = data[:, : len_ext_hdr // 1].copy().view(dtype)
 
         # remove missing rays marked as 0 in the following arrays
         idx = np.where(raw_data[:, 4] != 0)[0]
