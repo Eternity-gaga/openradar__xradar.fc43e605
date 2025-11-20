@@ -34,7 +34,7 @@ def _maybe_decode(attr):
         if type(attr) is xr.core.dataarray.DataArray:
             decoded_attr = attr.astype(str).str.rstrip()
         else:
-            decoded_attr = attr.decode()
+            pass
         return decoded_attr
     except AttributeError:
         return attr
