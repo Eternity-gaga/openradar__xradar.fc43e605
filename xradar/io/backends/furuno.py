@@ -815,20 +815,32 @@ def open_furuno_datatree(filename_or_obj, **kwargs):
     dtree: xarray.DataTree
         DataTree
     """
-    # handle kwargs, extract first_dim
-    backend_kwargs = kwargs.pop("backend_kwargs", {})
-    optional = backend_kwargs.pop("optional", True)
-    kwargs["backend_kwargs"] = backend_kwargs
+    # Get required root dataset
+    root = _get_required_root_dataset(
+        filename_or_obj,
+        FurunoBackendEntrypoint,
+        **kwargs,
+    )
 
-    ls_ds = [xr.open_dataset(filename_or_obj, engine="furuno", **kwargs)]
+    # Create datatree root node
+    dtree = DataTree(data=root, name="root")
 
-    dtree: dict = {
-        "/": _get_required_root_dataset(ls_ds, optional=optional),
-        "/radar_parameters": _get_subgroup(ls_ds, radar_parameters_subgroup),
-        "/georeferencing_correction": _get_subgroup(
-            ls_ds, georeferencing_correction_subgroup
-        ),
-        "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
-    }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
-    return DataTree.from_dict(dtree)
+    # Get radar calibration parameters
+    calibration = _get_radar_calibration(root)
+
+    # Get georeferencing correction parameters
+    georef = _get_subgroup(root, georeferencing_correction_subgroup)
+
+    # Get radar parameters
+    radar = _get_subgroup(root, radar_parameters_subgroup)
+
+    # Create datatree with root node and sweep groups
+    dtree = _attach_sweep_groups(
+        dtree,
+        root,
+        calibration,
+        georef,
+        radar,
+    )
+
+    return dtree
