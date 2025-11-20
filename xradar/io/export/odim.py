@@ -243,7 +243,7 @@ def to_odim(
 
         # where group, p. 11 ff. mandatory
         h5_ds_where = h5_dataset.create_group("where")
-        rscale = ds.range.values[1] / 1.0 - ds.range.values[0]
+        rscale = ds.range.values[1] - ds.range.values[0]
         rstart = (ds.range.values[0] - rscale / 2.0) / 1000.0
         a1gate = np.argsort(ds.sortby(dim0).time.values)[0]
         ds_where = {
