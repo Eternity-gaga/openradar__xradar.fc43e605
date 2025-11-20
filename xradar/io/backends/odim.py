@@ -446,6 +446,13 @@ class _OdimH5NetCDFMetadata(_H5NetCDFMetadata):
 
     @property
     def a1gate(self):
+        """Return the first gate index (a1gate) from the where-group attributes.
+    
+        Returns
+        -------
+        int
+            The index of the first valid gate in the radar data.
+        """
         return _get_a1gate(self.where)
 
     @property
