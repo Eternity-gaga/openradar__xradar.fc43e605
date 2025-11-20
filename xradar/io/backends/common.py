@@ -139,7 +139,7 @@ def _assign_root(sweeps):
         }
     )
     if comment is not None:
-        attrs["comment"] = attrs["comment"] + ",\n" + comment
+        attrs["comment"] = attrs["comment"] + comment
     root = root.assign_attrs(attrs)
     # todo: pull in only CF attributes
     root = root.assign_attrs(sweeps[1].attrs)
