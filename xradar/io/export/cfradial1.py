@@ -251,19 +251,6 @@ def calculate_sweep_indices(dtree, dataset=None):
 
     cumulative_size = 0
 
-    try:
-        for group_name in dtree.groups:
-            if "sweep" in group_name:
-                ele_size = dtree[group_name].elevation.size
-                sweep_start_ray_index.append(cumulative_size)
-                sweep_end_ray_index.append(cumulative_size + ele_size - 1)
-                cumulative_size += ele_size
-
-    except KeyError as e:
-        print(
-            f"Error: The sweep group '{e.args[0]}' was not found in radar datatree. Skipping..."
-        )
-
     dataset["sweep_start_ray_index"] = xr.DataArray(
         sweep_start_ray_index,
         dims=("sweep",),
