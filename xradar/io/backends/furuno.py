@@ -502,9 +502,9 @@ class FurunoFile:
         data : array-like
             numpy array of data
         """
-        start = self._filepos
+        data = self._fh[self._filepos : self._filepos + size]
         self._filepos += size
-        return self._fh[start : self._filepos]
+        return data
 
     def get_header(self, header):
         len = struct.calcsize(_get_fmt_string(header))
