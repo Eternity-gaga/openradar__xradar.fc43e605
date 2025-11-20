@@ -371,6 +371,7 @@ def get_rb_blob_from_string(datastring, blobdict):
 
 
 def get_rb_header(fid):
+    line = b""
     """Read Rainbow Header from filename, converts it to a dict and returns it
 
     Parameters
@@ -383,17 +384,16 @@ def get_rb_header(fid):
     object : dict
         Rainbow File Contents
     """
-
-    # load the header lines, i.e. the XML part
-    end_xml_marker = b"<!-- END XML -->"
     header = b""
-    line = b""
 
     while not line.startswith(end_xml_marker):
         header += line[:-1]
         line = fid.readline()
         if len(line) == 0:
             raise OSError("WRADLIB: Rainbow Fileheader Corrupt")
+
+    # load the header lines, i.e. the XML part
+    end_xml_marker = b"<!-- END XML -->"
 
     return xmltodict.parse(header)
 
