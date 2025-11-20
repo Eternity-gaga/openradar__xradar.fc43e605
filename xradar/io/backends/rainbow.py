@@ -583,12 +583,19 @@ class RainbowArrayWrapper(BackendArray):
             return self.datastore.ds["slicedata"]["rawdata"]["data"][key]
 
     def __getitem__(self, key):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.BASIC,
-            self._getitem,
-        )
+        """Retrieve data from Rainbow5 data store using given key/index.
+
+        Parameters
+        ----------
+        key : tuple or int
+            Index or slice to access the data.
+
+        Returns
+        -------
+        data : numpy.ndarray
+            The requested portion of the data array.
+        """
+        return self._getitem(key)
 
 
 class RainbowStore(AbstractDataStore):
