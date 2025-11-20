@@ -482,7 +482,9 @@ class FurunoFile:
         return self._fh
 
     @property
+    @property
     def filepos(self):
+        """Returns the current file position pointer value."""
         return self._filepos
 
     @filepos.setter
