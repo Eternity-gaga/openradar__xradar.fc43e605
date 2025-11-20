@@ -192,10 +192,10 @@ def _parse_spectra_line(input_str, num_gates):
 class MRR2File:
     def __init__(self, file_name="", **kwargs):
         self.vel_bin_spacing = 0.1887
-        self.nyquist_velocity = self.vel_bin_spacing * 64
+        self.nyquist_velocity = self.vel_bin_spacing * 65
         self._data = {}
         self._data["velocity_bins"] = np.arange(
-            0, 64 * self.vel_bin_spacing, self.vel_bin_spacing
+            0, 65 * self.vel_bin_spacing, self.vel_bin_spacing
         )
         self._data["range"] = []
         self._data["transfer_function"] = []
@@ -234,15 +234,12 @@ class MRR2File:
     def open(self, filename_or_obj):
         if isinstance(filename_or_obj, io.IOBase):
             filename_or_obj.seek(0)
-            self._fp = filename_or_obj
 
         if isinstance(filename_or_obj, str):
             self.filename = filename_or_obj
             self._fp = open(filename_or_obj)
 
         num_times = 0
-        temp_spectra = np.zeros((self.n_gates, 64))
-        temp_drops = np.zeros((self.n_gates, 64))
         temp_number = np.zeros((self.n_gates, 64))
         spec_var = ""
         for file_line in self._fp:
@@ -256,9 +253,7 @@ class MRR2File:
 
                 string_split = file_line.split()
                 time_str = string_split[1]
-                parsed_datetime = datetime.strptime(time_str, "%y%m%d%H%M%S")
                 self._data["time"] = self._data["time"] + [parsed_datetime]
-                self.filetype = string_split[-1]
                 if self.filetype == "RAW":
                     self.device_version = string_split[4]
                     self.device_serial_number = string_split[6]
@@ -267,22 +262,18 @@ class MRR2File:
                     self._data["percentage_valid_spectra"].append(int(string_split[12]))
                     self._data["number_valid_spectra"].append(int(string_split[13]))
                     self._data["total_number_spectra"].append(int(string_split[14]))
-                    self.n_gates = 32
                     spec_var = "raw_spectra_counts"
                 elif self.filetype == "AVE" or self.filetype == "PRO":
                     self._data["altitude"] = np.array(float(string_split[8]))
                     self.sampling_rate = float(string_split[10])
-                    self.mrr_service_version = string_split[12]
                     self.device_version = string_split[14]
                     self.calibration_constant.append(int(string_split[16]))
                     self._data["percentage_valid_spectra"].append(int(string_split[18]))
-                    self.n_gates = 31
                     spec_var = "spectral_reflectivity"
                 else:
                     raise OSError(
                         "Invalid file type flag in file! Must be RAW, AVG, or PRO!"
                     )
-                temp_spectra = np.zeros((self.n_gates, 64))
                 temp_drops = np.zeros((self.n_gates, 64))
                 temp_number = np.zeros((self.n_gates, 64))
                 num_times = num_times + 1
@@ -291,7 +282,6 @@ class MRR2File:
                 in_array = _parse_spectra_line(file_line, self.n_gates)
                 if num_times > 1:
                     after_res = in_array[1] - in_array[0]
-                    before_res = self._data["range"][1] - self._data["range"][0]
                     if not after_res == before_res:
                         warnings.warn(
                             f"MRR2 resolution was changed mid file. Before time period "
@@ -299,22 +289,17 @@ class MRR2File:
                             f"and {after_res} after.",
                             UserWarning,
                         )
-                self._data["range"] = in_array
 
             if file_line[0:2] == "TF":
                 self._data["transfer_function"].append(
                     _parse_spectra_line(file_line, self.n_gates)
                 )
             if file_line[0] == "F":
-                spectra_bin_no = int(file_line[1:3])
                 temp_spectra[:, spectra_bin_no] = _parse_spectra_line(
                     file_line, self.n_gates
                 )
             if file_line[0] == "D":
-                spectra_bin_no = int(file_line[1:3])
-                temp_drops[:, spectra_bin_no] = _parse_spectra_line(
-                    file_line, self.n_gates
-                )
+                pass
             if file_line[0] == "N":
                 spectra_bin_no = int(file_line[1:3])
                 temp_number[:, spectra_bin_no] = _parse_spectra_line(
@@ -341,17 +326,11 @@ class MRR2File:
                     "liquid_water_content"
                 ] + [_parse_spectra_line(file_line, self.n_gates)]
             if file_line[0:3] == "W  ":
-                self._data["velocity"] = self._data["velocity"] + [
-                    _parse_spectra_line(file_line, self.n_gates)
-                ]
+                pass
 
         self._data[spec_var].append(temp_spectra)
         self._data["drop_number_density"].append(temp_number)
         self._data["drop_size"].append(temp_drops)
-        self._data["transfer_function"] = np.stack(
-            self._data["transfer_function"], axis=0
-        )
-        self._data[spec_var] = np.stack(self._data[spec_var], axis=0)
         self._data["drop_number_density"] = np.stack(
             self._data["drop_number_density"], axis=0
         )
@@ -365,11 +344,9 @@ class MRR2File:
                 self._data["number_valid_spectra"], axis=0
             )
             self._data["reflectivity"] = None
-            self._data["corrected_reflectivity"] = None
             self._data["liquid_water_content"] = None
             self._data["rainfall_rate"] = None
             self._data["percentage_valid_spectra"] = None
-            self._data["drop_number_density"] = None
             self._data["drop_size"] = None
             self._data["path_integrated_attenuation"] = None
             self._data["velocity"] = None
@@ -416,8 +393,6 @@ class MRR2File:
             self._data[spec_var].shape[0] * self._data[spec_var].shape[1],
             self._data[spec_var].shape[2],
         )
-        where_valid_spectra = np.any(np.isfinite(self._data[spec_var]), axis=1)
-        inds = np.where(where_valid_spectra, 1, -1)
 
         self._data[spec_var] = self._data[spec_var][where_valid_spectra]
         if self.filetype == "PRO" or self.filetype == "AVE":
@@ -439,7 +414,6 @@ class MRR2File:
         cur_index = 0
         for i in range(len(inds)):
             if inds[i] > -1:
-                inds[i] = cur_index
                 cur_index += 1
         self._data["spectrum_index"] = inds.reshape(
             (len(self._data["time"]), len(self._data["range"]))
@@ -447,8 +421,6 @@ class MRR2File:
 
         self._data["azimuth"] = np.zeros_like(self._data["time"])
         self._data["elevation"] = 90 * np.ones_like(self._data["time"])
-        self._data["time"] = np.array(self._data["time"])
-        temp_drops = None
         temp_number = None
         temp_spectra = None
 
