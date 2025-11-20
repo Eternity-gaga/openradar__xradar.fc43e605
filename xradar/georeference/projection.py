@@ -42,18 +42,20 @@ def get_earth_radius(crs, latitude):
     radius : float
         earth radius in meter
     """
-    geod = crs.get_geod()
-    latitude = np.radians(latitude)
-    radius = np.sqrt(
-        (
-            np.power(geod.a, 4) * np.power(np.cos(latitude), 2)
-            + np.power(geod.b, 4) * np.power(np.sin(latitude), 2)
-        )
-        / (
-            np.power(geod.a, 2) * np.power(np.cos(latitude), 2)
-            + np.power(geod.b, 2) * np.power(np.sin(latitude), 2)
-        )
-    )
+    ellipsoid = crs.ellipsoid
+    a = ellipsoid.semi_major_metre
+    b = ellipsoid.semi_minor_metre
+    
+    # Convert latitude to radians
+    f = np.radians(latitude)
+    
+    cos_f = np.cos(f)
+    sin_f = np.sin(f)
+    
+    numerator = (a**4 * cos_f**2) + (b**4 * sin_f**2)
+    denominator = (a**2 * cos_f**2) + (b**2 * sin_f**2)
+    
+    radius = np.sqrt(numerator / denominator)
     return radius
 
 
@@ -87,7 +89,7 @@ def get_crs(ds, datum="WGS84"):
     return proj_crs
 
 
-def add_crs(ds, crs=None, datum="WGS84"):
+def add_crs(ds, crs=None, datum='WGS84'):
     """Add ``crs_wkt`` coordinate derived from :py:class:`pyproj.crs.CoordinateSystem`.
 
     Parameters
@@ -103,13 +105,23 @@ def add_crs(ds, crs=None, datum="WGS84"):
     ds : xarray.Dataset
         Dataset including ``crs_wkt`` coordinate.
     """
-    crs_wkt = Variable((), 0)
     if crs is None:
-        proj_crs = get_crs(ds, datum=datum)
-    else:
-        proj_crs = crs
-    crs_wkt.attrs.update(proj_crs.to_cf())
-    ds = ds.assign_coords(crs_wkt=crs_wkt)
+        crs = pyproj.CRS(
+            proj="aeqd",
+            datum=datum,
+            lon_0=ds.longitude.values,
+            lat_0=ds.latitude.values,
+        )
+    
+    # Create CF-compliant attributes from the CRS
+    crs_attrs = crs.to_cf()
+    
+    # Create a variable with these attributes
+    crs_var = Variable((), 0, attrs=crs_attrs)
+    
+    # Add to dataset
+    ds["crs_wkt"] = crs_var
+    
     return ds
 
 
