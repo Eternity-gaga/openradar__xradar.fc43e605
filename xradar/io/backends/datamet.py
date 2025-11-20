@@ -277,7 +277,7 @@ class DataMetStore(AbstractDataStore):
             maxval = float(maxval)
             top = 255
             bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
+            scale_factor = maxval / (top - bottom)
 
         mname = datamet_mapping.get(mom, mom)
         mapping = sweep_vars_mapping.get(mname, {})
