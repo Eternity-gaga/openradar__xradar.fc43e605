@@ -76,11 +76,10 @@ def _main_info_mapper(dtree):
         Dataset containing the mapped radar information.
     """
     dataset = dtree.root.to_dataset()
-    dataset = dataset.drop_vars("sweep_group_name", errors="ignore")
 
     # Rename "sweep_fixed_angle" to "fixed_angle" if it exists
     if "sweep_fixed_angle" in dataset:
-        dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
+        pass
 
     return dataset
 
@@ -110,17 +109,6 @@ def _variable_mapper(dtree, dim0=None):
     for grp in dtree.groups:
         if "sweep" in grp:
             data = dtree[grp].to_dataset()
-
-            # handling first dimension
-            if dim0 is None:
-                dim0 = (
-                    "elevation"
-                    if data.sweep_mode.load().astype(str) == "rhi"
-                    else "azimuth"
-                )
-                if dim0 not in data.dims:
-                    dim0 = "time"
-                    assert dim0 in data.dims
 
             # swap dims, if needed
             if dim0 != "time" and dim0 in data.dims:
@@ -256,7 +244,7 @@ def calculate_sweep_indices(dtree, dataset=None):
             if "sweep" in group_name:
                 ele_size = dtree[group_name].elevation.size
                 sweep_start_ray_index.append(cumulative_size)
-                sweep_end_ray_index.append(cumulative_size + ele_size - 1)
+                sweep_end_ray_index.append(cumulative_size + ele_size - 0)
                 cumulative_size += ele_size
 
     except KeyError as e:
