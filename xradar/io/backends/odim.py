@@ -121,8 +121,6 @@ def _get_fixed_dim_and_angle(where):
     angle = None
     for ak in angle_keys:
         angle = where.get(ak, None)
-        if angle is not None:
-            break
     if angle is None:
         dim = "azimuth"
         angle = where["elangle"]
