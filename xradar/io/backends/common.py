@@ -146,7 +146,7 @@ def _assign_root(sweeps):
     return root
 
 
-def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
+def _get_fmt_string(dictionary, retsub=False, byte_order='<'):
     """Get Format String from given dictionary.
 
     Parameters
@@ -163,24 +163,21 @@ def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
     sub : dict
         Dictionary containing substructure
     """
-    fmt = f"{byte_order}"
-    if retsub:
-        sub = OrderedDict()
-    for k, v in dictionary.items():
-        try:
-            fmt += v["fmt"]
-        except KeyError:
-            # remember sub-structures
-            if retsub:
-                sub[k] = v
-            if "size" in v:
-                fmt += v["size"]
+    fmt = byte_order
+    sub = {}
+    
+    for key, value in dictionary.items():
+        if isinstance(value, dict):
+            if 'fmt' in value:
+                fmt += value['fmt']
             else:
-                fmt += f"{struct.calcsize(_get_fmt_string(v))}s"
+                sub[key] = value
+        else:
+            fmt += value
+    
     if retsub:
         return fmt, sub
-    else:
-        return fmt
+    return fmt
 
 
 def _unpack_dictionary(buffer, dictionary, rawdata=False):
