@@ -692,8 +692,43 @@ class FurunoStore(AbstractDataStore):
         )
 
     def get_attrs(self):
-        attributes = {"source": "Furuno", "version": self.root.header["format_version"]}
-        return FrozenDict(attributes)
+        """Return global attributes for Furuno dataset.
+    
+        Returns
+        -------
+        FrozenDict
+            Dictionary containing global attributes including:
+            - Conventions
+            - Version
+            - Title
+            - Instrument type
+            - Source
+            - References
+            - Comment
+            - Radar metadata from header
+        """
+        attrs = {
+            "Conventions": "CF/Radial",
+            "version": "1.3",
+            "title": "Furuno Radar Data",
+            "instrument_type": "radar",
+            "source": self._filename,
+            "references": "Furuno Operator's Manual WR2120",
+            "comment": "Data converted from Furuno binary format using xradar",
+        }
+    
+        # Add header metadata as attributes
+        header = self.root.header
+        if header is not None:
+            attrs.update({
+                "format_version": header.get("format_version", "unknown"),
+                "radar_model": header.get("model_type", "unknown"),
+                "polarization_mode": header.get("polarization_mode", "unknown"),
+                "prf_mode": header.get("prf_mode", "unknown"),
+                "observation_mode": header.get("observation_mode", "unknown"),
+            })
+    
+        return FrozenDict(attrs)
 
     def get_calibration_parameters(self):
         vars = [var for var in self.root.header if var in radar_calibration_subgroup]
