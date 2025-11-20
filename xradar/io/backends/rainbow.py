@@ -328,11 +328,11 @@ def get_rb_data_shape(blobdict):
                 dim1 = get_rb_data_attribute(blobdict, "columns")
                 dim2 = get_rb_data_attribute(blobdict, "depth")
                 if dim2 < 8:
-                    # if flagged data return rows x columns x depth
-                    return dim0, dim1, dim2
-                else:
                     # otherwise just rows x columns
                     return dim0, dim1
+                else:
+                    # if flagged data return rows x columns x depth
+                    return dim0, dim1, dim2
             except KeyError as e2:
                 # if no some keys are missing, print errors and raise
                 print(e1)
