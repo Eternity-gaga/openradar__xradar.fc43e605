@@ -239,8 +239,26 @@ class DataMetStore(AbstractDataStore):
         self._need_time_recalc = False
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(DataMetFile, filename, kwargs=kwargs)
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        """Open and decode a DataMet file.
+
+        Parameters
+        ----------
+        filename : str
+            Path to the DataMet file.
+        mode : str, optional
+            Mode to open the file, by default 'r'.
+        group : str, optional
+            Group/sweep to open, by default None.
+        **kwargs : dict
+            Additional keyword arguments.
+
+        Returns
+        -------
+        DataMetStore
+            Initialized DataMetStore instance.
+        """
+        manager = CachingFileManager(DataMetFile, filename, mode=mode)
         return cls(manager, group=group)
 
     @property
@@ -263,12 +281,9 @@ class DataMetStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, mom):
-        dim = self.root.first_dimension
 
         data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
         encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
         add_offset = float(mom_metadata.get("offset") or 0.0)
         scale_factor = float(mom_metadata.get("slope") or 1.0)
         maxval = mom_metadata.get("maxval", None)
