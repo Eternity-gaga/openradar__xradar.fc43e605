@@ -645,6 +645,36 @@ def map_over_sweeps(func):
 
     # map _func over datasets in a DataTree
     def _map_over_sweeps(*args, **kwargs):
-        return xr.map_over_datasets(functools.partial(_func, **kwargs), *args)
+        """Apply decorated function to all sweep nodes in a DataTree.
+    
+        Parameters
+        ----------
+        *args : tuple
+            Positional arguments passed to the function, first argument should be DataTree
+        **kwargs : dict
+            Keyword arguments passed to the function
+        
+        Returns
+        -------
+        xarray.DataTree
+            New DataTree with function applied to all sweep nodes
+        """
+        dtree = args[0]
+        if not hasattr(dtree, 'children'):
+            return args[0]
+        
+        # Create new tree dictionary starting with root dataset
+        tree = {"/": dtree.ds}
+    
+        # Apply function to all sweep nodes
+        for node in dtree.subtree:
+            if node.path != "/":
+                if "range" in node.ds.dims:  # Check if it's a sweep node
+                    # Apply decorated function to sweep dataset
+                    tree[node.path] = func(node.ds, *args[1:], **kwargs)
+                else:
+                    tree[node.path] = node.ds
+                
+        return xr.DataTree.from_dict(tree)
 
     return _map_over_sweeps
