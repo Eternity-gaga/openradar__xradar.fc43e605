@@ -435,13 +435,24 @@ def _check_product(product_type):
 
 
 def _check_identifier(identifier):
-    """Return IRIS File Class depending on identifier."""
-    if identifier == "INGEST_HEADER":
-        return IrisIngestHeaderFile
+    """Return IRIS File Class depending on identifier.
+    
+    Parameters
+    ----------
+    identifier : str
+        The structure identifier from the IRIS file header.
+        
+    Returns
+    -------
+    class
+        The appropriate IRIS file class for the given identifier.
+    """
+    if identifier == "PRODUCT_HDR":
+        return IrisProductHeader
+    elif identifier == "INGEST_HEADER":
+        return IrisIngestHeader
     elif identifier == "INGEST_DATA_HEADER":
-        return IrisIngestDataFile
-    elif identifier == "PRODUCT_HDR":
-        return IrisRecordFile
+        return IrisIngestDataHeader
     else:
         return False
 
