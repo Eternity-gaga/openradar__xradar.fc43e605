@@ -126,9 +126,6 @@ def _variable_mapper(dtree, dim0=None):
             if dim0 != "time" and dim0 in data.dims:
                 data = data.swap_dims({dim0: "time"})
 
-            # sort in any case
-            data = data.sortby("time")
-
             data = data.drop_vars(["x", "y", "z"], errors="ignore")
 
             # Convert to a dataset and append to the list
@@ -144,24 +141,12 @@ def _variable_mapper(dtree, dim0=None):
         coords="minimal",
         combine_attrs="no_conflicts",
     )
-
-    drop_variables = [
-        "sweep_fixed_angle",
-        "sweep_number",
-        "sweep_mode",
-        "prt_mode",
-        "follow_mode",
-    ]
-    result_dataset = result_dataset.drop_vars(drop_variables, errors="ignore")
-
-    drop_coords = ["latitude", "longitude", "altitude", "spatial_ref", "crs_wkt"]
     result_dataset = result_dataset.drop_vars(drop_coords, errors="ignore")
 
     result_dataset = result_dataset.update(sweep_info)
     sweep_indices = calculate_sweep_indices(dtree, result_dataset)
     result_dataset = result_dataset.update(sweep_indices)
     result_dataset = result_dataset.reset_coords(["elevation", "azimuth"])
-    result_dataset = result_dataset.update(vol_info)
     return result_dataset
 
 
@@ -191,35 +176,6 @@ def _sweep_info_mapper(dtree):
         "sweep_start_ray_index",
         "sweep_end_ray_index",
     ]
-
-    for var_name in sweep_vars:
-        var_data_list = [
-            (
-                np.unique(dtree[s][var_name].values[np.newaxis, ...])
-                if var_name in dtree[s]
-                else np.array([np.nan])
-            )
-            for s in dtree.groups
-            if "sweep" in s
-        ]
-
-        var_attrs_list = [
-            dtree[s][var_name].attrs if var_name in dtree[s] else {}
-            for s in dtree.groups
-            if "sweep" in s
-        ]
-
-        if not var_data_list:
-            var_data = np.array([np.nan])
-        else:
-            var_data = np.concatenate(var_data_list)
-
-        var_attrs = {}
-        for attrs in var_attrs_list:
-            var_attrs.update(attrs)
-
-        var_data_array = xr.DataArray(var_data, dims=("sweep",), attrs=var_attrs)
-        dataset[var_name] = var_data_array
 
     dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
 
