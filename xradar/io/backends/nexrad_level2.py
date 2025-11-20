@@ -525,21 +525,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
         # please revisit and adopt accordingly
         meta_headers = defaultdict(list)
         rec = 0
-        # iterate over alle messages until type outside [2, 3, 5, 13, 15, 18, 32]
-        while True:
-            self.init_record(rec)
-            rec += 1
-            filepos = self.filepos
-            message_header = self.get_message_header()
-            # do not read zero blocks of data
-            if (mtype := message_header["type"]) == 0:
-                continue
-            # stop if first non meta header is found
-            if mtype not in [2, 3, 5, 13, 15, 18, 32]:
-                break
-            message_header["record_number"] = self.record_number
-            message_header["filepos"] = filepos
-            meta_headers[f"msg_{mtype}"].append(message_header)
         return meta_headers
 
     def get_msg_5_data(self):
