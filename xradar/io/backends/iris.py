@@ -3692,10 +3692,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         Also saves all `raw_prod_bhdr`. `record_number` and `first_ray_byte_offset`
         per sweep for easy access.
         """
-        try:
-            sweeps = self.loaddata.get("sweep", None)
-        except AttributeError:
-            sweeps = None
 
         self.init_record(1)
         current_sweep = 0
