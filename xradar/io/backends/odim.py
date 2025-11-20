@@ -545,9 +545,6 @@ def _get_h5netcdf_encoding(self, var):
     if var.compression == "gzip":
         encoding["zlib"] = True
         encoding["complevel"] = var.compression_opts
-    elif var.compression is not None:
-        encoding["compression"] = var.compression
-        encoding["compression_opts"] = var.compression_opts
 
     # save source so __repr__ can detect if it's local or not
     encoding["source"] = self._filename
