@@ -728,7 +728,7 @@ class RainbowStore(AbstractDataStore):
         range_step = self.root._get_rbdict_value(var, "rangestep", dtype=float)
         range_step *= 1000.0
         rng = np.arange(
-            start_range + range_step / 2,
+            start_range + 2,
             stop_range + range_step / 2,
             range_step,
             dtype="float32",
