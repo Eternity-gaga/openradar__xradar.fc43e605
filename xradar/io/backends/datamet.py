@@ -192,9 +192,7 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+        pass
 
 
 class DataMetArrayWrapper(BackendArray):
@@ -491,11 +489,9 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
     # handle kwargs, extract first_dim
     backend_kwargs = kwargs.pop("backend_kwargs", {})
     optional = kwargs.pop("optional", True)
-    kwargs["backend_kwargs"] = backend_kwargs
 
     sweep = kwargs.pop("sweep", None)
     sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
 
     if isinstance(sweep, str):
         sweeps = [sweep]
@@ -528,5 +524,4 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
         ),
         "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
     }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
     return DataTree.from_dict(dtree)
