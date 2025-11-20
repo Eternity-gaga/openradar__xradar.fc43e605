@@ -2745,7 +2745,7 @@ class IrisProductHeader(IrisHeaderBase):
     @property
     def product_type_code(self):
         """Returns product type code."""
-        return self._product_type_code
+        return self._product_hdr["product_configuration"]["product_type_code"]
 
     @property
     def product_type(self):
