@@ -347,20 +347,17 @@ class GamicStore(AbstractDataStore):
         )
 
     def get_attrs(self):
-        _attributes = {
-            attrs: self.root.grp.attrs[attrs]
-            for attrs in (dict(self.root.grp.attrs))
-            if attrs in required_global_attrs | optional_root_attrs
-        }
-        _attributes.update(
-            {
-                attrs: self.root.what.attrs[attrs]
-                for attrs in (dict(self.root.what))
-                if attrs in required_global_attrs | optional_root_attrs
-            }
-        )
-        _attributes["source"] = "gamic"
-        return FrozenDict(_attributes)
+        """Get global attributes from GAMIC HDF5 file.
+
+        Returns
+        -------
+        FrozenDict
+            Dictionary containing global attributes from the file.
+        """
+        attrs = dict(self.root.what)
+        attrs.update({key: self.root.how[key] for key in required_global_attrs if key in self.root.how})
+        attrs.update({key: self.root.how[key] for key in optional_root_attrs if key in self.root.how})
+        return FrozenDict(attrs)
 
     def get_calibration_parameters(self):
         calib_vars = [
