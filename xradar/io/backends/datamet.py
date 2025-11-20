@@ -182,14 +182,12 @@ class DataMetFile:
         return data
 
     def get_sweep(self, sweep):
-        # Get data for all moments and sweeps
-        moment_names = self.moments
         if sweep not in self.data:
-            self.data[sweep] = dict()
+            pass
 
         for moment in moment_names:
             if moment not in self.data[sweep]:
-                self.data[sweep][moment] = self.get_moment(moment, sweep)
+                pass
 
     def close(self):
         # Clase tarfile
@@ -291,7 +289,6 @@ class DataMetStore(AbstractDataStore):
         return {mname: Variable((dim, "range"), data, attrs, encoding)}
 
     def open_store_coordinates(self, mom):
-        scan_mdata = self.root.scan_metadata
         mom_mdata = self.root.get_mom_metadata(mom, self._group)
         dim = self.root.first_dimension
 
@@ -299,16 +296,9 @@ class DataMetStore(AbstractDataStore):
         lat = scan_mdata["orig_lat"]
         lon = scan_mdata["orig_lon"]
         alt = scan_mdata["orig_alt"]
-
-        rng = (
-            mom_mdata["Rangeoff"]
-            + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
-        )
         azimuth = (
             mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
         )
-        # Unravel azimuth
-        azimuth[azimuth > 360] -= 360
         elevation = mom_mdata["Eloff"] + np.arange(mom_mdata["nlines"]) * 0
 
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
@@ -330,11 +320,8 @@ class DataMetStore(AbstractDataStore):
         time = datetime.strptime(timestr, "%Y-%m-%d-%H%M")
 
         time_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {"group": self._group}
         rng = Variable(("range",), rng, get_range_attrs())
         azimuth = Variable((dim,), azimuth, get_azimuth_attrs(), encoding)
-        elevation = Variable((dim,), elevation, get_elevation_attrs(), encoding)
         time = Variable((dim,), rtime, time_attrs, encoding)
 
         coords = {
