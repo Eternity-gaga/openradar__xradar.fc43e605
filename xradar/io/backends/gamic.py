@@ -247,25 +247,72 @@ class _GamicH5NetCDFMetadata(_H5NetCDFMetadata):
 class GamicStore(AbstractDataStore):
     """Store for reading ODIM dataset groups via h5netcdf."""
 
-    def __init__(self, manager, group=None, lock=False):
-        if isinstance(manager, (h5netcdf.File, h5netcdf.Group)):
-            if group is None:
-                root, group = find_root_and_group(manager)
-            else:
-                if type(manager) is not h5netcdf.File:
-                    raise ValueError(
-                        "must supply a h5netcdf.File if the group "
-                        "argument is provided"
-                    )
-                root = manager
-            manager = DummyFileManager(root)
+    def get_calibration_parameters(self):
+        calib_vars = [
+            var
+            for var in dict(self.root.how).keys()
+            if var in radar_calibration_subgroup
+        ]
+        calibration = {var: self.root.how[var] for var in calib_vars}
+        return FrozenDict(calibration)
 
-        self._manager = manager
-        self._group = f"scan{int(group[6:])}"
-        self._filename = self.filename
-        self.is_remote = is_remote_uri(self._filename)
-        self.lock = ensure_lock(lock)
-        self._need_time_recalc = False
+    def get_attrs(self):
+        _attributes = {
+            attrs: self.root.grp.attrs[attrs]
+            for attrs in (dict(self.root.grp.attrs))
+            if attrs in required_global_attrs | optional_root_attrs
+        }
+        _attributes.update(
+            {
+                attrs: self.root.what.attrs[attrs]
+                for attrs in (dict(self.root.what))
+                if attrs in required_global_attrs | optional_root_attrs
+            }
+        )
+        _attributes["source"] = "gamic"
+        return FrozenDict(_attributes)
+
+    @property
+    def filename(self):
+        with self._manager.acquire_context(False) as root:
+            return root.filename
+
+    def _acquire(self, needs_lock=True):
+        with self._manager.acquire_context(needs_lock) as root:
+            ds = root[self._group.lstrip("/")]
+        return ds
+
+    def open_store_variable(self, name, var):
+        dimensions = self.root.get_variable_dimensions(var.dimensions)
+        data = indexing.LazilyOuterIndexedArray(H5NetCDFArrayWrapper(name, self))
+        encoding = _get_h5netcdf_encoding(self, var)
+        encoding["group"] = self._group
+        # cheat attributes
+        if "moment" in name:
+            name, attrs = _get_gamic_variable_name_and_attrs({**var.attrs}, var.dtype)
+        elif "ray_header" in name:
+            return self.root.coordinates(dimensions, data, encoding)
+        else:
+            return {}
+        return {name: Variable(dimensions, data, attrs, encoding)}
+
+    @property
+    def root(self):
+        with self._manager.acquire_context(False) as root:
+            return _GamicH5NetCDFMetadata(root, self._group.lstrip("/"))
+
+    def get_variables(self):
+        return FrozenDict(
+            (k1, v1)
+            for k, v in self.ds.variables.items()
+            for k1, v1 in {
+                **self.open_store_variable(k, v),
+            }.items()
+        )
+
+    @property
+    def ds(self):
+        return self._acquire()
 
     @classmethod
     def open(
@@ -304,72 +351,25 @@ class GamicStore(AbstractDataStore):
         manager = CachingFileManager(h5netcdf.File, filename, mode=mode, kwargs=kwargs)
         return cls(manager, group=group, lock=lock)
 
-    @property
-    def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
+    def __init__(self, manager, group=None, lock=False):
+        if isinstance(manager, (h5netcdf.File, h5netcdf.Group)):
+            if group is None:
+                root, group = find_root_and_group(manager)
+            else:
+                if type(manager) is not h5netcdf.File:
+                    raise ValueError(
+                        "must supply a h5netcdf.File if the group "
+                        "argument is provided"
+                    )
+                root = manager
+            manager = DummyFileManager(root)
 
-    @property
-    def root(self):
-        with self._manager.acquire_context(False) as root:
-            return _GamicH5NetCDFMetadata(root, self._group.lstrip("/"))
-
-    def _acquire(self, needs_lock=True):
-        with self._manager.acquire_context(needs_lock) as root:
-            ds = root[self._group.lstrip("/")]
-        return ds
-
-    @property
-    def ds(self):
-        return self._acquire()
-
-    def open_store_variable(self, name, var):
-        dimensions = self.root.get_variable_dimensions(var.dimensions)
-        data = indexing.LazilyOuterIndexedArray(H5NetCDFArrayWrapper(name, self))
-        encoding = _get_h5netcdf_encoding(self, var)
-        encoding["group"] = self._group
-        # cheat attributes
-        if "moment" in name:
-            name, attrs = _get_gamic_variable_name_and_attrs({**var.attrs}, var.dtype)
-        elif "ray_header" in name:
-            return self.root.coordinates(dimensions, data, encoding)
-        else:
-            return {}
-        return {name: Variable(dimensions, data, attrs, encoding)}
-
-    def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k, v in self.ds.variables.items()
-            for k1, v1 in {
-                **self.open_store_variable(k, v),
-            }.items()
-        )
-
-    def get_attrs(self):
-        _attributes = {
-            attrs: self.root.grp.attrs[attrs]
-            for attrs in (dict(self.root.grp.attrs))
-            if attrs in required_global_attrs | optional_root_attrs
-        }
-        _attributes.update(
-            {
-                attrs: self.root.what.attrs[attrs]
-                for attrs in (dict(self.root.what))
-                if attrs in required_global_attrs | optional_root_attrs
-            }
-        )
-        _attributes["source"] = "gamic"
-        return FrozenDict(_attributes)
-
-    def get_calibration_parameters(self):
-        calib_vars = [
-            var
-            for var in dict(self.root.how).keys()
-            if var in radar_calibration_subgroup
-        ]
-        calibration = {var: self.root.how[var] for var in calib_vars}
-        return FrozenDict(calibration)
+        self._manager = manager
+        self._group = f"scan{int(group[6:])}"
+        self._filename = self.filename
+        self.is_remote = is_remote_uri(self._filename)
+        self.lock = ensure_lock(lock)
+        self._need_time_recalc = False
 
 
 class GamicBackendEntrypoint(BackendEntrypoint):
