@@ -3836,18 +3836,49 @@ class IrisStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, name, var):
-        dim = self.root.first_dimension
+        """Create an xarray Variable for a given data field from the IRIS store.
 
+        Parameters
+        ----------
+        name : str
+            Name of the variable to create
+        var : dict
+            Dictionary containing variable metadata from the IRIS file
+
+        Returns
+        -------
+        xarray.Variable
+            Variable containing the data field with proper attributes and encoding
+        """
         data = indexing.LazilyOuterIndexedArray(IrisArrayWrapper(self, name, var))
-        encoding = {"group": self._group, "source": self._filename}
-
-        mname = iris_mapping.get(name, name)
-        mapping = sweep_vars_mapping.get(mname, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
-        attrs["coordinates"] = (
-            "elevation azimuth range latitude longitude altitude time"
-        )
-        return mname, Variable((dim, "range"), data, attrs, encoding)
+        dim = self.root.first_dimension
+    
+        # Get attributes for the moment
+        attrs = moment_attrs.get(iris_mapping.get(name, name), {})
+    
+        # Handle special cases
+        if name in ["azimuth", "elevation"]:
+            dims = (dim,)
+        elif name in ["dtime", "dtime_ms"]:
+            dims = (dim,)
+            attrs = {
+                "units": "seconds since " + var["sweep_start_time"].isoformat() + "Z",
+                "standard_name": "time",
+            }
+        else:
+            dims = (dim, "range")
+            # Add sweep-specific attributes
+            attrs.update({
+                "sweep_number": self._group - 1,
+                "fixed_angle": np.round(var["fixed_angle"], 1),
+            })
+    
+        encoding = {
+            "group": self._group,
+            "source": self.filename,
+        }
+    
+        return Variable(dims, data, attrs, encoding)
 
     def open_store_coordinates(self, var):
         azimuth = indexing.LazilyOuterIndexedArray(
