@@ -358,6 +358,30 @@ class MRR2File:
         self._data["drop_size"] = np.stack(self._data["drop_size"], axis=0)
 
         if self.filetype == "RAW":
+            del self._data["total_number_spectra"], self._data["number_valid_spectra"]
+            self._data["reflectivity"] = np.stack(self._data["reflectivity"], axis=0)
+            self._data["path_integrated_attenuation"] = np.stack(
+                self._data["path_integrated_attenuation"], axis=0
+            )
+            self._data["corrected_reflectivity"] = np.stack(
+                self._data["corrected_reflectivity"], axis=0
+            )
+
+            self._data["liquid_water_content"] = np.stack(
+                self._data["liquid_water_content"], axis=0
+            )
+            self._data["velocity"] = np.stack(self._data["velocity"], axis=0)
+            self._data["rainfall_rate"] = np.stack(self._data["rainfall_rate"], axis=0)
+            self._data["percentage_valid_spectra"] = np.stack(
+                self._data["percentage_valid_spectra"], axis=0
+            )
+            self._data["drop_number_density"] = np.stack(
+                self._data["drop_number_density"], axis=0
+            )
+            self._data["drop_size"] = np.stack(self._data["drop_size"], axis=0)
+            self._data["raw_spectra_counts"] = None
+            del self._data["raw_spectra_counts"]
+        else:
             self._data["total_number_spectra"] = np.stack(
                 self._data["total_number_spectra"], axis=0
             )
@@ -385,30 +409,6 @@ class MRR2File:
             del self._data["path_integrated_attenuation"]
             del self._data["velocity"]
             del self._data["spectral_reflectivity"]
-        else:
-            del self._data["total_number_spectra"], self._data["number_valid_spectra"]
-            self._data["reflectivity"] = np.stack(self._data["reflectivity"], axis=0)
-            self._data["path_integrated_attenuation"] = np.stack(
-                self._data["path_integrated_attenuation"], axis=0
-            )
-            self._data["corrected_reflectivity"] = np.stack(
-                self._data["corrected_reflectivity"], axis=0
-            )
-
-            self._data["liquid_water_content"] = np.stack(
-                self._data["liquid_water_content"], axis=0
-            )
-            self._data["velocity"] = np.stack(self._data["velocity"], axis=0)
-            self._data["rainfall_rate"] = np.stack(self._data["rainfall_rate"], axis=0)
-            self._data["percentage_valid_spectra"] = np.stack(
-                self._data["percentage_valid_spectra"], axis=0
-            )
-            self._data["drop_number_density"] = np.stack(
-                self._data["drop_number_density"], axis=0
-            )
-            self._data["drop_size"] = np.stack(self._data["drop_size"], axis=0)
-            self._data["raw_spectra_counts"] = None
-            del self._data["raw_spectra_counts"]
 
         self._data["range"] = np.squeeze(self._data["range"])
         # Now we compress the spectrum variables to remove invalid spectra
