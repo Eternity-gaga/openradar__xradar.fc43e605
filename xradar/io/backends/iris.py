@@ -2974,9 +2974,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
         else:
             raise TypeError("`ingest_header` missing in keyword parameters")
 
-        if self.loaddata:
-            self._data = self.get_sweep()
-
     def array_from_file(self, words, dtype):
         """Retrieve array from current record.
 
