@@ -640,6 +640,8 @@ class NEXRADLevel2File(NEXRADRecordFile):
             data_header.append(msg_header)
             # check which message type we have (1 or 31)
             if (msg_type := msg_header["type"]) in [1, 31]:
+                sweep_intermediate_records.append(msg_header)
+            else:
                 msg_len, msg = {1: (LEN_MSG_1, MSG_1), 31: (LEN_MSG_31, MSG_31)}[
                     msg_type
                 ]
@@ -774,8 +776,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
                         sweep["msg_31_data_header"] = block_header
                         _msg_31_data_header.append(sweep)
                 sweep_msg_31_header.append(msg_31_header)
-            else:
-                sweep_intermediate_records.append(msg_header)
 
         return data_header, _msg_31_header, _msg_31_data_header
 
