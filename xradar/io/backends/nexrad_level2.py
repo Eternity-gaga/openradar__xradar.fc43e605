@@ -486,17 +486,25 @@ class NEXRADLevel2File(NEXRADRecordFile):
 
     def get_sweep(self, sweep_number, moments=None):
         """Retrieve sweep according sweep_number."""
+        # Check if sweep exists in data
+        if sweep_number not in self.data:
+            raise ValueError(f"Sweep {sweep_number} not found in data")
+    
+        # Get the sweep data structure
+        sweep = self.data[sweep_number]
+    
+        # If moments is None, get all available moments
         if moments is None:
-            moments = self.msg_31_data_header[sweep_number]["msg_31_data_header"].keys()
-        # get selected coordinate type names
-        selected = [k for k in DATA_BLOCK_CONSTANT_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
-            self.get_moment(sweep_number, moment, "sweep_constant_data")
-
-        # get selected data type names
-        selected = [k for k in DATA_BLOCK_VARIABLE_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
+            moments = list(sweep["msg_31_data_header"].keys())
+    
+        # Filter out non-moment keys (like VOL, ELV, RAD)
+        moments = [m for m in moments if m in ["REF", "VEL", "SW", "ZDR", "PHI", "RHO", "CFP"]]
+    
+        # Load each requested moment
+        for moment in moments:
             self.get_moment(sweep_number, moment, "sweep_data")
+    
+        return sweep
 
     def get_moment(self, sweep_number, moment, mtype):
         """Retrieve Moment according sweep_number and moment."""
