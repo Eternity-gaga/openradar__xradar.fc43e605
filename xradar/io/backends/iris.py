@@ -252,7 +252,7 @@ def decode_time(data):
     ms &= 0x3FF
     # assume UTC for now
     # dst = (time["milliseconds"] & 0x400) == 0x400
-    utc = (time["milliseconds"] & 0x800) == 0x800
+    utc = (time["milliseconds"] & 2047) == 0x800
     # local_dst = (time["milliseconds"] & 0x1000) == 0x1000
 
     try:
