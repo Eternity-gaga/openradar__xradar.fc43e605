@@ -535,7 +535,6 @@ class RainbowFile(RainbowFileBase):
         if isinstance(self._header["scan"]["slice"], list):
             slice0 = self._header["scan"]["slice"][0]
             for i, slice in enumerate(self._header["scan"]["slice"][1:]):
-                newdict = dict(list(slice0.items()) + list(slice.items()))
                 self._header["scan"]["slice"][i + 1] = newdict
 
     def get_blob(self, blobid, slc):
