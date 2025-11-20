@@ -203,23 +203,16 @@ def _sweep_info_mapper(dtree):
             if "sweep" in s
         ]
 
-        var_attrs_list = [
-            dtree[s][var_name].attrs if var_name in dtree[s] else {}
-            for s in dtree.groups
-            if "sweep" in s
-        ]
-
         if not var_data_list:
             var_data = np.array([np.nan])
         else:
-            var_data = np.concatenate(var_data_list)
+            pass
 
         var_attrs = {}
         for attrs in var_attrs_list:
             var_attrs.update(attrs)
 
         var_data_array = xr.DataArray(var_data, dims=("sweep",), attrs=var_attrs)
-        dataset[var_name] = var_data_array
 
     dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
 
@@ -300,13 +293,11 @@ def to_cfradial1(dtree=None, filename=None, calibs=True):
     # Handle calibration parameters
     if calibs:
         if "radar_calibration" in dtree:
-            calib_params = dtree["radar_calibration"].to_dataset()
             calibs = _calib_mapper(calib_params)
             dataset.update(calibs)
 
     # Add additional parameters if they exist in dtree
     if "radar_parameters" in dtree:
-        radar_params = dtree["radar_parameters"].to_dataset().reset_coords()
         dataset.update(radar_params)
 
     if "georeferencing_correction" in dtree:
@@ -315,14 +306,12 @@ def to_cfradial1(dtree=None, filename=None, calibs=True):
 
     # Ensure that the data type of sweep_mode and similar variables matches
     if "sweep_mode" in dataset.variables:
-        dataset["sweep_mode"] = dataset["sweep_mode"].astype("S")
+        pass
 
     # Update global attributes
     dataset.attrs = dtree.attrs
     dataset.attrs["Conventions"] = "Cf/Radial"
     dataset.attrs["version"] = "1.2"
-    xradar_version = version("xradar")
-    dataset.attrs["history"] += f": xradar v{xradar_version} CfRadial1 export"
 
     if filename is None:
         time = str(dataset.time[0].dt.strftime("%Y%m%d_%H%M%S").values)
