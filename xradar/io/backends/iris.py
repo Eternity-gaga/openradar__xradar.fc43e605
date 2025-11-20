@@ -3668,7 +3668,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
     def get_data(self):
         """Load all sweeps from file."""
         dt_names = self.data_types  # [d['name'] for d in self.data_types]
-        rsweeps = range(1, self.nsweeps + 1)
 
         loaddata = self.loaddata
         try:
@@ -3676,7 +3675,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             moment = loaddata.copy().pop("moment", dt_names)
         except AttributeError:
             sweep = rsweeps
-            moment = dt_names
 
         self.init_record(1)
         for num, sw in self.data.items():
