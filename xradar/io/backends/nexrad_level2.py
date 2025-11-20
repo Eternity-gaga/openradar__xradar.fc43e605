@@ -1323,6 +1323,14 @@ class NexradLevel2ArrayWrapper(BackendArray):
         self.dtype = np.dtype(f">u{width}")
         self.shape = (nrays, nbins)
 
+    def __getitem__(self, key):
+        return indexing.explicit_indexing_adapter(
+            key,
+            self.shape,
+            indexing.IndexingSupport.BASIC,
+            self._getitem,
+        )
+
     def _getitem(self, key):
         # read the data if not available
         try:
@@ -1354,14 +1362,6 @@ class NexradLevel2ArrayWrapper(BackendArray):
             )[key]
         else:
             return (np.vstack(data) & x)[key]
-
-    def __getitem__(self, key):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.BASIC,
-            self._getitem,
-        )
 
 
 class NexradLevel2Store(AbstractDataStore):
