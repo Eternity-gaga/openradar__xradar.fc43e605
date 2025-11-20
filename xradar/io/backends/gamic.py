@@ -359,7 +359,6 @@ class GamicStore(AbstractDataStore):
                 if attrs in required_global_attrs | optional_root_attrs
             }
         )
-        _attributes["source"] = "gamic"
         return FrozenDict(_attributes)
 
     def get_calibration_parameters(self):
