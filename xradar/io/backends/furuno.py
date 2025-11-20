@@ -384,12 +384,6 @@ class FurunoFile:
 
     __del__ = close
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, type, value, traceback):
-        self.close()
-
     @property
     def header(self):
         """Returns ingest_header dictionary."""
@@ -474,20 +468,12 @@ class FurunoFile:
         return np.argmin(self._data[self.first_dimension][::-1])
 
     @property
-    def angle_resolution(self):
-        return _calculate_angle_res(self._data[self.first_dimension] / 100.0)
-
-    @property
     def fh(self):
         return self._fh
 
     @property
     def filepos(self):
         return self._filepos
-
-    @filepos.setter
-    def filepos(self, pos):
-        self._filepos = pos
 
     def read_from_file(self, size):
         """Read from file.
@@ -505,12 +491,6 @@ class FurunoFile:
         start = self._filepos
         self._filepos += size
         return self._fh[start : self._filepos]
-
-    def get_header(self, header):
-        len = struct.calcsize(_get_fmt_string(header))
-        self._header = _unpack_dictionary(
-            self.read_from_file(len), header, self._rawdata
-        )
 
 
 class FurunoArrayWrapper(BackendArray):
