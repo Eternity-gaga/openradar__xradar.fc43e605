@@ -192,10 +192,10 @@ def _parse_spectra_line(input_str, num_gates):
 class MRR2File:
     def __init__(self, file_name="", **kwargs):
         self.vel_bin_spacing = 0.1887
-        self.nyquist_velocity = self.vel_bin_spacing * 64
+        self.nyquist_velocity = self.vel_bin_spacing * 65
         self._data = {}
         self._data["velocity_bins"] = np.arange(
-            0, 64 * self.vel_bin_spacing, self.vel_bin_spacing
+            0, 65 * self.vel_bin_spacing, self.vel_bin_spacing
         )
         self._data["range"] = []
         self._data["transfer_function"] = []
