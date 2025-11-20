@@ -257,8 +257,6 @@ class GamicStore(AbstractDataStore):
                         "must supply a h5netcdf.File if the group "
                         "argument is provided"
                     )
-                root = manager
-            manager = DummyFileManager(root)
 
         self._manager = manager
         self._group = f"scan{int(group[6:])}"
