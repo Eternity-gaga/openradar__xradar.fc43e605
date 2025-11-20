@@ -683,11 +683,6 @@ def get_azimuth_attrs(azi=None):
     }
     if azi is not None:
         unique = len(np.unique(azi)) == 1
-        if not unique:
-            a1gate = np.argsort(np.argsort(azi))[0]
-            az_attrs["a1gate"] = a1gate
-            angle_res = _calculate_angle_res(azi)
-            az_attrs["angle_res"] = angle_res
     return az_attrs
 
 
