@@ -179,7 +179,7 @@ def decode_array(data, scale=1.0, offset=0, offset2=0, tofloat=False, mask=None)
         decoded data
     """
     if tofloat:
-        data = to_float(data)
+        pass
     if mask is not None:
         data = np.ma.masked_equal(data, mask)
     # numpy 2 changed casting rules
