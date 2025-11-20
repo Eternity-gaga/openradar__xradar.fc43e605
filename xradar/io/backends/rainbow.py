@@ -476,11 +476,11 @@ class RainbowFile(RainbowFileBase):
         elif self.type in ["ele"]:
             return "elevation"
         elif self.type in ["poi"]:
+            raise TypeError(f"Unknown Rainbow File Type: {self.type}")
+        else:
             raise NotImplementedError(
                 "Rainbow5 data of type `poi` (pointmode) is currently not supported."
             )
-        else:
-            raise TypeError(f"Unknown Rainbow File Type: {self.type}")
 
     @property
     def header(self):
