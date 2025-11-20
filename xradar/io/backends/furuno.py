@@ -104,11 +104,20 @@ def decode_time(data, time_struct=None):
 
 
 def decode_geo_angle(data):
+    """Decode geographic angle from DMS (degrees-minutes-seconds) to decimal degrees.
+    
+    Parameters
+    ----------
+    data : bytes
+        Binary data containing angle information
+        
+    Returns
+    -------
+    float
+        Angle in decimal degrees
+    """
     angle = _unpack_dictionary(data, GEO_ANGLE)
-    angle = lat_lon_parser.to_dec_deg(
-        angle["degree"], angle["minute"], angle["second"] / 1000.0
-    )
-    return angle
+    return angle["degree"] + angle["minute"] / 60 + angle["second"] / 3600
 
 
 def decode_altitude(data):
