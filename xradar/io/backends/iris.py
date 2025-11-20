@@ -3853,9 +3853,6 @@ class IrisStore(AbstractDataStore):
         azimuth = indexing.LazilyOuterIndexedArray(
             IrisArrayWrapper(self, "azimuth", var)
         )
-        elevation = indexing.LazilyOuterIndexedArray(
-            IrisArrayWrapper(self, "elevation", var)
-        )
 
         # handle DB_XHDR time
         dtime = "dtime"
@@ -3871,15 +3868,8 @@ class IrisStore(AbstractDataStore):
             "standard_name": "time",
         }
         dim = self.root.first_dimension
-
-        # get coordinates from IrisFile
-        sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
-        # align with CfRadial2 convention
-        sweep_number = self._group - 1
         prt_mode = "not_set"
         follow_mode = "not_set"
-
-        lon, lat, alt = self.root.site_coords
 
         task = self.root.ingest_header["task_configuration"]["task_range_info"]
         range_first_bin = task["range_first_bin"]
@@ -3898,15 +3888,11 @@ class IrisStore(AbstractDataStore):
         )
         range_attrs = get_range_attrs()
         range_attrs["meters_between_gates"] = task["step_output_bins"] / 2
-        range_attrs["spacing_is_constant"] = (
-            "false" if task["variable_range_bin_spacing_flag"] else "true"
-        )
         range_attrs["meters_to_center_of_first_gate"] = task["range_first_bin"]
 
         rtime = Variable((dim,), rtime, rtime_attrs, encoding)
 
         ing_head = self.ds["ingest_data_hdrs"]
-        data = ing_head[list(ing_head.keys())[0]]
         fixed_angle = np.round(data["fixed_angle"], 1)
 
         coords = {
