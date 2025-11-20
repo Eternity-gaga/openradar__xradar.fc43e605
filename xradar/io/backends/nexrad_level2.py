@@ -788,8 +788,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
             False, if record is truncated.
         """
         chk = self._rh.record.shape[0] == self.record_size
-        if not chk:
-            raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
         return chk
 
 
