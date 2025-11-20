@@ -471,16 +471,15 @@ class RainbowFile(RainbowFileBase):
 
     @property
     def first_dimension(self):
-        if self.type in ["vol", "azi"]:
-            return "azimuth"
-        elif self.type in ["ele"]:
+        """Returns the first dimension of the radar data ('azimuth' or 'elevation').
+    
+        Determines whether the primary dimension is azimuth (for PPI scans) or 
+        elevation (for RHI scans) based on the scan type in the header.
+        """
+        scan_type = self._header["scan"]["@type"].lower()
+        if scan_type == "rhi":
             return "elevation"
-        elif self.type in ["poi"]:
-            raise NotImplementedError(
-                "Rainbow5 data of type `poi` (pointmode) is currently not supported."
-            )
-        else:
-            raise TypeError(f"Unknown Rainbow File Type: {self.type}")
+        return "azimuth"
 
     @property
     def header(self):
