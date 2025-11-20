@@ -437,31 +437,9 @@ class FurunoFile:
     def first_dimension(self):
         obs_mode = None
         if self.version in [3, 103]:
-            # extract mode from filename
-            if ".scn" in self.filename:
-                obs_mode = 1
-            elif ".sppi" in self.filename:
-                obs_mode = 1
-            elif ".rhi" in self.filename:
-                obs_mode = 2
-            elif isinstance(self.filename, io.BytesIO):
-                if self._obsmode is None:
-                    raise ValueError(
-                        "Furuno `observation mode` can't be extracted from `io.BytesIO`. "
-                        "Please use kwarg `obsmode=1` for PPI or `obsmode=2` "
-                        "for RHI sweeps."
-                    )
-                obs_mode = self._obsmode
-            else:
-                pass
+            pass
         else:
             obs_mode = self.header["observation_mode"]
-        if obs_mode in [1, 3, 4]:
-            return "azimuth"
-        elif obs_mode == 2:
-            return "elevation"
-        else:
-            raise TypeError(f"Unknown Furuno Observation Mode: {obs_mode}")
 
     @property
     def fixed_angle(self):
