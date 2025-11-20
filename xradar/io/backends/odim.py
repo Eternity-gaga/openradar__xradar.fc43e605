@@ -584,23 +584,24 @@ def _get_odim_variable_name_and_attrs(name, attrs):
 class OdimSubStore(AbstractDataStore):
     """Store for reading ODIM data-moments via h5netcdf."""
 
-    def __init__(
-        self,
-        store,
-        group=None,
-        lock=False,
-    ):
-        if not isinstance(store, OdimStore):
-            raise TypeError(
-                f"Wrong type {type(store)} for parameter store, "
-                f"expected 'OdimStore'."
-            )
-
+    def __init__(self, store, group=None, lock=False):
+        """Initialize OdimSubStore instance.
+    
+        Parameters
+        ----------
+        store : OdimStore
+            Parent store object.
+        group : str, optional
+            HDF5 group path, by default None.
+        lock : bool or Lock, optional
+            Lock object for thread safety, by default False.
+        """
         self._manager = store._manager
-        self._group = group
+        self._group = group or ""
         self._filename = store.filename
-        self.is_remote = is_remote_uri(self._filename)
+        self.is_remote = store.is_remote
         self.lock = ensure_lock(lock)
+        self._need_time_recalc = False
 
     @property
     def root(self):
