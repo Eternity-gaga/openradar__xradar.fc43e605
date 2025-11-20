@@ -567,7 +567,6 @@ class FurunoStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, name, var):
-        dim = self.root.first_dimension
 
         data = indexing.LazilyOuterIndexedArray(FurunoArrayWrapper(var))
         encoding = {"group": self._group, "source": self._filename}
@@ -576,23 +575,14 @@ class FurunoStore(AbstractDataStore):
             scale_factor = 360 / 65535
         elif name == "RHOHV":
             add_offset = 2 * -1 / 65534
-            scale_factor = 2 / 65534
         elif name == "WRADH":
             add_offset = -1e-2
-            scale_factor = 1e-2
         elif name in ["azimuth", "elevation"]:
-            add_offset = 0.0
             scale_factor = 1e-2
         else:
             add_offset = -327.68
-            scale_factor = 1e-2
-
-        mapping = sweep_vars_mapping.get(name, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
         if name in ["azimuth", "elevation"]:
             attrs = get_azimuth_attrs() if name == "azimuth" else get_elevation_attrs()
-            attrs["add_offset"] = add_offset
-            attrs["scale_factor"] = scale_factor
             # choose maximum of dtype here, because it is out of the valid range
             attrs["_FillValue"] = np.ma.minimum_fill_value(data.dtype)
             dims = (dim,)
