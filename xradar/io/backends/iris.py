@@ -3239,22 +3239,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
     product_identifier = ["RAW"]
 
-    def __init__(self, filename, **kwargs):
-        super().__init__(filename, **kwargs)
-
-        self.check_product_identifier()
-
-        self.init_record(1)
-        self.get_header(IrisIngestHeader)
-
-        # get RAW file specifics
-        self._raw_product_bhdrs = []
-        self._data = OrderedDict()
-        # get data headers in any case
-        self.get_data_headers()
-        if self.loaddata:
-            self.get_data()
-
     @property
     def raw_product_bhdrs(self):
         """Returns `raw_product_bhdrs` dictionary."""
@@ -3429,52 +3413,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         return recnum, recoff
 
-    def _get_ray_record_offsets_and_data(self, sweep_number, raw_data, idx=None):
-        """Get record numbers and ray offsets for specific sweep."""
-        sweep = self.data[sweep_number]
-
-        # get rays per available data type
-        rays_per_data_type = [
-            d["number_rays_file_expected"] for d in sweep["ingest_data_hdrs"].values()
-        ]
-        # data type count
-        data_type_count = len(rays_per_data_type)
-        ray_count = sum(rays_per_data_type)
-        rnums = np.zeros((ray_count,), dtype=int)
-        roffs = np.zeros((ray_count,), dtype=int)
-        phdr = self._product_hdr
-        bins = phdr["product_end"]["number_bins"]
-        single_data = np.zeros((bins + 6), dtype="int16")
-
-        # initialize first record
-        self.init_record(sweep["record_number"])
-        self.rh.pos = sweep["first_ray_byte_offset"]
-
-        #  get all ray record numbers and offsets
-        # also get data for
-        j = -1
-        for i in range(ray_count):
-            if idx is not None:
-                if (i % data_type_count) == idx:
-                    recnum, recoff = self.get_ray(raw_data[j])
-                    j += 1
-                else:
-                    recnum, recoff = self.get_ray(single_data, skip=True)
-            else:
-                recnum, recoff = self.get_ray(single_data, skip=True)
-            rnums[i] = recnum
-            roffs[i] = recoff
-
-        ray_offsets = np.stack([rnums, roffs], axis=-1)
-        ray_offsets = ray_offsets.reshape(
-            rays_per_data_type[0], len(rays_per_data_type), 2
-        )
-        ray_offsets = ray_offsets.swapaxes(0, 1)
-        offsets = OrderedDict()
-        for i, data_type in enumerate(sweep["ingest_data_hdrs"].keys()):
-            offsets[data_type] = ray_offsets[i]
-        sweep["ray_offsets"] = offsets
-
     def get_moment(self, sweep_number, moment):
         """Load a single moment of a given sweep.
 
@@ -3611,60 +3549,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         for moment in selected:
             self.get_moment(sweep_number, moment)
 
-    def decode_data(self, data, prod):
-        """Decode data according given prod-dict.
-
-        Parameters
-        ----------
-        data : :py:class:`numpy:numpy.ndarray`
-            data to decode
-        prod : dict
-            dictionary holding decoding information
-
-        Returns
-        -------
-        data : :py:class:`numpy:numpy.ndarray`
-            decoded data
-
-        """
-        if self._rawdata:
-            return data
-        kw = {}
-        if prod["func"]:
-            try:
-                kw.update(prod["fkw"])
-            except KeyError:
-                pass
-            if get_dtype_size(prod["dtype"]) == 1:
-                dtype = f"(2,) {prod['dtype']}"
-            else:
-                dtype = f"{prod['dtype']}"
-            try:
-                rays, bins = data.shape
-                data = data.view(dtype).reshape(rays, -1)[:, :bins]
-            except ValueError:
-                data = data.view(dtype)
-            if prod["func"] in [decode_vel, decode_width, decode_kdp]:
-                wavelength = self.product_hdr["product_end"]["wavelength"]
-                if prod["func"] == decode_kdp:
-                    kw.update({"wavelength": wavelength / 100})
-                    return prod["func"](data, **kw)
-
-                prf = self.product_hdr["product_end"]["prf"]
-                nyquist = wavelength * prf / (10000.0 * 4.0)
-                if prod["func"] == decode_vel:
-                    nyquist *= (
-                        self.ingest_header["task_configuration"]["task_dsp_info"][
-                            "multi_prf_mode_flag"
-                        ]
-                        + 1
-                    )
-                kw.update({"nyquist": nyquist})
-
-            return prod["func"](data, **kw)
-        else:
-            return data
-
     def get_data(self):
         """Load all sweeps from file."""
         dt_names = self.data_types  # [d['name'] for d in self.data_types]
@@ -3732,13 +3616,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             lat,
             ing_conf["altitude_radar"] / 100.0,
         )
-
-    @property
-    def scan_mode(self):
-        """Return Antenna Scan Mode"""
-        task_conf = self.ingest_header["task_configuration"]
-        scan_info = task_conf["task_scan_info"]
-        return scan_info["antenna_scan_mode"]
 
     @property
     def first_dimension(self):
