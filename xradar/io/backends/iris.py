@@ -2769,8 +2769,7 @@ class IrisProductHeader(IrisHeaderBase):
 
     def get_product_type_code(self):
         """Returns product type code."""
-        prod_conf = self.product_hdr["product_configuration"]
-        return prod_conf["product_type_code"]
+        return self._product_hdr["product_configuration"]["product_type_code"]
 
     def get_product_specific_info(self, rawdata):
         """Retrieves product specific info"""
