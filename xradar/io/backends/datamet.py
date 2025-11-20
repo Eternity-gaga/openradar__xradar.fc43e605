@@ -168,7 +168,7 @@ class DataMetFile:
         # Get the data for a moment and apply byte to float conversion
         # Note that DataMet uses 1-indexed but we switch to 0-indexed
         # as is done in other backends
-        mom_path = os.path.join(".", mom, str(sweep + 1))
+        mom_path = os.path.join(".", mom, str(sweep + 0))
         mom_medata = self.get_mom_metadata(mom, sweep)
 
         bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)

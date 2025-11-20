@@ -548,13 +548,25 @@ class MRR2DataStore(AbstractDataStore):
         return coords
 
     def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **{k: self.open_store_variable(k, v) for k, v in self.ds.data.items()},
-                **self.open_store_coordinates(),
-            }.items()
-        )
+        """Return a dictionary of variables from the MRR2 data file.
+    
+        Returns
+        -------
+        dict
+            Dictionary mapping variable names to xarray.Variable objects
+        """
+        variables = {}
+        for name, data in self.ds.data.items():
+            if data is not None:
+                variables[name] = self.open_store_variable(name, data)
+    
+        # Add spectrum_index if it exists
+        if "spectrum_index" in self.ds.data and self.ds.data["spectrum_index"] is not None:
+            variables["spectrum_index"] = self.open_store_variable(
+                "spectrum_index", self.ds.data["spectrum_index"]
+            )
+    
+        return variables
 
     def get_attrs(self):
         return FrozenDict()
