@@ -594,27 +594,6 @@ class RainbowArrayWrapper(BackendArray):
 class RainbowStore(AbstractDataStore):
     """Store for reading RAINBOW5 sweeps via wradlib."""
 
-    def __init__(self, manager, group=None):
-        self._manager = manager
-        self._group = int(group[6:])
-        self._filename = self.filename
-        self._need_time_recalc = False
-
-    @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(RainbowFile, filename, mode=mode, kwargs=kwargs)
-        return cls(manager, group=group)
-
-    @property
-    def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
-
-    @property
-    def root(self):
-        with self._manager.acquire_context(False) as root:
-            return root
-
     def _acquire(self, needs_lock=True):
         with self._manager.acquire_context(needs_lock) as root:
             try:
@@ -622,33 +601,6 @@ class RainbowStore(AbstractDataStore):
             except KeyError:
                 ds = root.header["scan"]["slice"]
         return ds
-
-    @property
-    def ds(self):
-        return self._acquire()
-
-    def open_store_variable(self, var):
-        dim = self.root.first_dimension
-        raw = var["slicedata"]["rawdata"]
-        name = raw["@type"]
-
-        data = indexing.LazilyOuterIndexedArray(RainbowArrayWrapper(self, name, raw))
-        encoding = {"group": self._group, "source": self._filename}
-
-        vmin = float(raw.get("@min"))
-        vmax = float(raw.get("@max"))
-        depth = int(raw.get("@depth"))
-        scale_factor = (vmax - vmin) / (2**depth - 2)
-        mname = rainbow_mapping.get(name, name)
-        mapping = sweep_vars_mapping.get(mname, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
-        attrs["add_offset"] = vmin - scale_factor
-        attrs["scale_factor"] = scale_factor
-        attrs["_FillValue"] = 0
-        attrs["coordinates"] = (
-            "elevation azimuth range latitude longitude altitude time"
-        )
-        return {mname: Variable((dim, "range"), data, attrs, encoding)}
 
     def open_store_coordinates(self, var):
         dim = self.root.first_dimension
@@ -780,6 +732,47 @@ class RainbowStore(AbstractDataStore):
 
         return coords
 
+    @classmethod
+    def open(cls, filename, mode="r", group=None, **kwargs):
+        manager = CachingFileManager(RainbowFile, filename, mode=mode, kwargs=kwargs)
+        return cls(manager, group=group)
+
+    def get_attrs(self):
+        return FrozenDict()
+
+    @property
+    def filename(self):
+        with self._manager.acquire_context(False) as root:
+            return root.filename
+
+    @property
+    def root(self):
+        with self._manager.acquire_context(False) as root:
+            return root
+
+    def open_store_variable(self, var):
+        dim = self.root.first_dimension
+        raw = var["slicedata"]["rawdata"]
+        name = raw["@type"]
+
+        data = indexing.LazilyOuterIndexedArray(RainbowArrayWrapper(self, name, raw))
+        encoding = {"group": self._group, "source": self._filename}
+
+        vmin = float(raw.get("@min"))
+        vmax = float(raw.get("@max"))
+        depth = int(raw.get("@depth"))
+        scale_factor = (vmax - vmin) / (2**depth - 2)
+        mname = rainbow_mapping.get(name, name)
+        mapping = sweep_vars_mapping.get(mname, {})
+        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
+        attrs["add_offset"] = vmin - scale_factor
+        attrs["scale_factor"] = scale_factor
+        attrs["_FillValue"] = 0
+        attrs["coordinates"] = (
+            "elevation azimuth range latitude longitude altitude time"
+        )
+        return {mname: Variable((dim, "range"), data, attrs, encoding)}
+
     def get_variables(self):
         return FrozenDict(
             (k1, v1)
@@ -789,8 +782,15 @@ class RainbowStore(AbstractDataStore):
             }.items()
         )
 
-    def get_attrs(self):
-        return FrozenDict()
+    def __init__(self, manager, group=None):
+        self._manager = manager
+        self._group = int(group[6:])
+        self._filename = self.filename
+        self._need_time_recalc = False
+
+    @property
+    def ds(self):
+        return self._acquire()
 
 
 class RainbowBackendEntrypoint(BackendEntrypoint):
