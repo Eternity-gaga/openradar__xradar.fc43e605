@@ -506,8 +506,29 @@ class MRR2DataStore(AbstractDataStore):
         self._need_time_recalc = False
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(MRR2File, filename, mode=mode, kwargs=kwargs)
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        """Open and decode a Metek MRR2 file.
+
+        Parameters
+        ----------
+        filename : str or file-like
+            String or file-like object pointing to MRR2 data file
+        mode : str, optional
+            Mode to open file, only 'r' is supported. Default is 'r'.
+        group : str, optional
+            Group path (not used, for API compatibility). Default is None.
+        **kwargs : dict
+            Additional keyword arguments passed to MRR2File.
+
+        Returns
+        -------
+        MRR2DataStore
+            Data store instance for the opened file.
+        """
+        if mode != 'r':
+            raise ValueError("MRR2 files can only be opened in read-only mode ('r')")
+    
+        manager = CachingFileManager(MRR2File, filename, kwargs=kwargs)
         return cls(manager, group=group)
 
     @property
