@@ -1300,29 +1300,6 @@ DATA_BLOCK_TYPE_IDENTIFIER = OrderedDict(
 class NexradLevel2ArrayWrapper(BackendArray):
     """Wraps array of NexradLevel2 data."""
 
-    def __init__(self, datastore, name, var):
-        self.datastore = datastore
-        self.group = datastore._group
-        self.name = name
-        # get rays and bins
-        # retrieve number of intermediate records between record_number and record_end
-        intermediate = [
-            0
-            for irec in datastore.ds["intermediate_records"]
-            if irec["record_number"] <= datastore.ds["record_end"]
-        ]
-        nrays = (
-            datastore.ds["record_end"]
-            - datastore.ds["record_number"]
-            + 1
-            - len(intermediate)
-        )
-        nbins = max([v["ngates"] for k, v in datastore.ds["sweep_data"].items()])
-        word_size = datastore.ds["sweep_data"][name]["word_size"]
-        width = {8: 1, 16: 2}[word_size]
-        self.dtype = np.dtype(f">u{width}")
-        self.shape = (nrays, nbins)
-
     def _getitem(self, key):
         # read the data if not available
         try:
