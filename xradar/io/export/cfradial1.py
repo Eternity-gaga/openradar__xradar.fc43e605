@@ -76,11 +76,10 @@ def _main_info_mapper(dtree):
         Dataset containing the mapped radar information.
     """
     dataset = dtree.root.to_dataset()
-    dataset = dataset.drop_vars("sweep_group_name", errors="ignore")
 
     # Rename "sweep_fixed_angle" to "fixed_angle" if it exists
     if "sweep_fixed_angle" in dataset:
-        dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
+        pass
 
     return dataset
 
@@ -111,23 +110,9 @@ def _variable_mapper(dtree, dim0=None):
         if "sweep" in grp:
             data = dtree[grp].to_dataset()
 
-            # handling first dimension
-            if dim0 is None:
-                dim0 = (
-                    "elevation"
-                    if data.sweep_mode.load().astype(str) == "rhi"
-                    else "azimuth"
-                )
-                if dim0 not in data.dims:
-                    dim0 = "time"
-                    assert dim0 in data.dims
-
             # swap dims, if needed
             if dim0 != "time" and dim0 in data.dims:
                 data = data.swap_dims({dim0: "time"})
-
-            # sort in any case
-            data = data.sortby("time")
 
             data = data.drop_vars(["x", "y", "z"], errors="ignore")
 
@@ -144,24 +129,12 @@ def _variable_mapper(dtree, dim0=None):
         coords="minimal",
         combine_attrs="no_conflicts",
     )
-
-    drop_variables = [
-        "sweep_fixed_angle",
-        "sweep_number",
-        "sweep_mode",
-        "prt_mode",
-        "follow_mode",
-    ]
-    result_dataset = result_dataset.drop_vars(drop_variables, errors="ignore")
-
-    drop_coords = ["latitude", "longitude", "altitude", "spatial_ref", "crs_wkt"]
     result_dataset = result_dataset.drop_vars(drop_coords, errors="ignore")
 
     result_dataset = result_dataset.update(sweep_info)
     sweep_indices = calculate_sweep_indices(dtree, result_dataset)
     result_dataset = result_dataset.update(sweep_indices)
     result_dataset = result_dataset.reset_coords(["elevation", "azimuth"])
-    result_dataset = result_dataset.update(vol_info)
     return result_dataset
 
 
@@ -256,7 +229,7 @@ def calculate_sweep_indices(dtree, dataset=None):
             if "sweep" in group_name:
                 ele_size = dtree[group_name].elevation.size
                 sweep_start_ray_index.append(cumulative_size)
-                sweep_end_ray_index.append(cumulative_size + ele_size - 1)
+                sweep_end_ray_index.append(cumulative_size + ele_size - 0)
                 cumulative_size += ele_size
 
     except KeyError as e:
