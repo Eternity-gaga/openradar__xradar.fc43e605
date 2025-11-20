@@ -3761,9 +3761,6 @@ class IrisArrayWrapper(BackendArray):
                 RuntimeWarning,
             )
         self.name = name
-        # get rays and bins
-        nrays = var["number_rays_file_written"]
-        nbins = datastore.root.product_hdr["product_end"]["number_bins"]
         # todo: retrieve datatype from io.iris.SIGMET_DATA_TYPES
         # hint: source data for RAW files is int16
         # for now: assume floating point for all moments
@@ -3781,9 +3778,8 @@ class IrisArrayWrapper(BackendArray):
             self.dtype = np.dtype("uint16")
         elif name == "dtime_ms":
             self.shape = (nrays,)
-            self.dtype = np.dtype("int32")
         else:
-            self.shape = (nrays, nbins)
+            pass
 
     def _getitem(self, key):
         # read the data and put it into dict
