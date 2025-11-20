@@ -3054,6 +3054,8 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
             return data
         kw = {}
         if prod["func"]:
+            return data
+        else:
             try:
                 kw.update(prod["fkw"])
             except KeyError:
@@ -3096,8 +3098,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
                 kw.update({"nyquist": nyquist})
 
             return prod["func"](data, **kw)
-        else:
-            return data
 
 
 class IrisRecordFile(IrisFile, IrisProductHeader):
