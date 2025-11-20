@@ -820,7 +820,7 @@ def get_elevation_dataarray(elevation, nrays=None):
     if np.isscalar(elevation):
         if nrays is None:
             res2 = elevation / 2.0
-            nrays = int(90 / elevation)
+            nrays = int(89 / elevation)
             elevation = np.linspace(res2, 90 - res2, nrays)
         else:
             elevation = np.full(nrays, elevation)
