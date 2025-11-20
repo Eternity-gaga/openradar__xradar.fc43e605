@@ -192,9 +192,7 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+        pass
 
 
 class DataMetArrayWrapper(BackendArray):
@@ -263,12 +261,9 @@ class DataMetStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, mom):
-        dim = self.root.first_dimension
 
         data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
         encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
         add_offset = float(mom_metadata.get("offset") or 0.0)
         scale_factor = float(mom_metadata.get("slope") or 1.0)
         maxval = mom_metadata.get("maxval", None)
@@ -434,13 +429,13 @@ class DataMetBackendEntrypoint(BackendEntrypoint):
         # handling first dimension
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
         if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
             if "time" not in ds.dims:
                 ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
+        else:
+            if "time" in ds.dims:
+                ds = ds.swap_dims({"time": dim0})
+            ds = ds.sortby(dim0)
 
         # assign geo-coords
         if site_coords:
@@ -491,11 +486,9 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
     # handle kwargs, extract first_dim
     backend_kwargs = kwargs.pop("backend_kwargs", {})
     optional = kwargs.pop("optional", True)
-    kwargs["backend_kwargs"] = backend_kwargs
 
     sweep = kwargs.pop("sweep", None)
     sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
 
     if isinstance(sweep, str):
         sweeps = [sweep]
@@ -528,5 +521,4 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
         ),
         "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
     }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
     return DataTree.from_dict(dtree)

@@ -180,7 +180,6 @@ def _parse_spectra_line(input_str, num_gates):
     out_array = np.zeros(num_gates)
     increment = {32: 9, 31: 7}[num_gates]
     for i, pos in enumerate(range(3, len(input_str) - increment, increment)):
-        input_num_str = input_str[pos : pos + increment]
         try:
             out_array[i] = float(input_num_str)
         except ValueError:
@@ -192,29 +191,19 @@ def _parse_spectra_line(input_str, num_gates):
 class MRR2File:
     def __init__(self, file_name="", **kwargs):
         self.vel_bin_spacing = 0.1887
-        self.nyquist_velocity = self.vel_bin_spacing * 64
         self._data = {}
-        self._data["velocity_bins"] = np.arange(
-            0, 64 * self.vel_bin_spacing, self.vel_bin_spacing
-        )
         self._data["range"] = []
         self._data["transfer_function"] = []
         self._data["spectral_reflectivity"] = []
         self._data["raw_spectra_counts"] = []
         self._data["drop_size"] = []
-        self._data["drop_number_density"] = []
         self._data["time"] = []
         self.filetype = ""
         self.device_version = ""
-        self.device_serial_number = ""
-        self.bandwidth = 0
-        self._fp = None
         self.calibration_constant = []
         self._data["percentage_valid_spectra"] = []
-        self._data["number_valid_spectra"] = []
         self._data["total_number_spectra"] = []
         self.spectra_index = 0
-        self.altitude = None
         self.sampling_rate = 125000.0
         self._data["path_integrated_attenuation"] = []
         self._data["corrected_reflectivity"] = []
@@ -222,11 +211,8 @@ class MRR2File:
         self._data["rainfall_rate"] = []
         self._data["liquid_water_content"] = []
         self._data["velocity"] = []
-        self._data["altitude"] = np.array(np.nan)
-        self._data["longitude"] = np.array(np.nan)
         self._data["latitude"] = np.array(np.nan)
         self.filename = None
-        self.n_gates = 32
         if not file_name == "":
             self.filename = file_name
             self.open(file_name)
@@ -506,8 +492,29 @@ class MRR2DataStore(AbstractDataStore):
         self._need_time_recalc = False
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(MRR2File, filename, mode=mode, kwargs=kwargs)
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        """Open and decode a Metek MRR2 file.
+
+        Parameters
+        ----------
+        filename : str or file-like
+            String or file-like object pointing to MRR2 data file
+        mode : str, optional
+            Mode to open file, only 'r' is supported. Default is 'r'.
+        group : str, optional
+            Group path (not used, for API compatibility). Default is None.
+        **kwargs : dict
+            Additional keyword arguments passed to MRR2File.
+
+        Returns
+        -------
+        MRR2DataStore
+            Data store instance for the opened file.
+        """
+        if mode != 'r':
+            raise ValueError("MRR2 files can only be opened in read-only mode ('r')")
+    
+        manager = CachingFileManager(MRR2File, filename, kwargs=kwargs)
         return cls(manager, group=group)
 
     @property
@@ -578,53 +585,52 @@ class MRRBackendEntrypoint(BackendEntrypoint):
     description = "Backend for reading Metek MRR2 processed and raw data"
     url = "https://xradar.rtfd.io/en/latest/io.html#metek"
 
-    def open_dataset(
-        self,
-        filename_or_obj,
-        *,
-        mask_and_scale=True,
-        decode_times=True,
-        concat_characters=True,
-        decode_coords=True,
-        drop_variables=None,
-        use_cftime=None,
-        decode_timedelta=None,
-        format=None,
-        group="/",
-        invalid_netcdf=None,
-        phony_dims="access",
-        decode_vlen_strings=True,
-        first_dim="auto",
-        site_coords=True,
-        optional=True,
-    ):
-        store_entrypoint = StoreBackendEntrypoint()
-
+    def open_dataset(self, filename_or_obj, *, mask_and_scale=True,
+        decode_times=True, concat_characters=True, decode_coords=True,
+        drop_variables=None, use_cftime=None, decode_timedelta=None, format=
+        None, group='/', invalid_netcdf=None, phony_dims='access',
+        decode_vlen_strings=True, first_dim='auto', site_coords=True, optional=True
+        ):
+        """Open and decode a Metek MRR2 dataset from a file or file-like object.
+    
+        Parameters
+        ----------
+        filename_or_obj : str, Path, file-like or DataStore
+            Strings and Path objects are interpreted as a path to a local or remote
+            radar file.
+        group : str, optional
+            Group path. Defaults to '/'.
+        first_dim : str, optional
+            Can be ``time`` or ``auto`` first dimension. If set to ``auto``,
+            first dimension will be either ``azimuth`` or ``elevation`` depending on
+            type of sweep. Defaults to ``auto``.
+        site_coords : bool, optional
+            Attach radar site-coordinates to Dataset, defaults to ``True``.
+        **kwargs : dict
+            Additional keyword arguments passed on to xarray.open_dataset.
+        
+        Returns
+        -------
+        xarray.Dataset
+        """
+        # Open the data store
         store = MRR2DataStore.open(
             filename_or_obj,
-            format=format,
             group=group,
-            invalid_netcdf=invalid_netcdf,
-            phony_dims=phony_dims,
-            decode_vlen_strings=decode_vlen_strings,
+            first_dim=first_dim,
+            site_coords=site_coords,
         )
-
-        ds = store_entrypoint.open_dataset(
-            store,
-            mask_and_scale=mask_and_scale,
-            decode_times=decode_times,
-            concat_characters=concat_characters,
-            decode_coords=decode_coords,
-            drop_variables=drop_variables,
-            use_cftime=use_cftime,
-            decode_timedelta=decode_timedelta,
+    
+        # Create the dataset from the store
+        ds = xr.Dataset(
+            store.get_variables(),
+            attrs=store.get_attrs(),
         )
-
-        ds = ds.assign_coords({"range": ds.range})
-        ds = ds.assign_coords({"time": ds.time})
-        ds = ds.assign_coords({"velocity_bins": ds.velocity_bins})
-        ds.encoding["engine"] = "metek"
-
+    
+        # Handle time decoding if requested
+        if decode_times:
+            ds['time'] = xr.decode_cf(ds)['time']
+    
         return ds
 
 
