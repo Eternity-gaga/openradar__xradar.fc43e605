@@ -618,7 +618,7 @@ class FurunoStore(AbstractDataStore):
         # range
         start_range = 0
         if self.ds.version in [3, 103]:
-            range_step = self.ds.header["resolution_range_direction"] / 100
+            pass
         else:
             range_step = self.ds.header["resolution_range_direction"]
         stop_range = range_step * self.ds.header["number_range_direction_data"]
@@ -628,7 +628,6 @@ class FurunoStore(AbstractDataStore):
             range_step,
             dtype="float32",
         )
-        range_attrs = get_range_attrs(rng)
         rng = Variable(("range",), rng, range_attrs)
 
         # making-up ray times
@@ -638,9 +637,6 @@ class FurunoStore(AbstractDataStore):
 
         # if no stop_time is available, get time from rotation speed
         if time == stop_time:
-            raytime = self.ds.angle_resolution / (
-                self.ds.header["antenna_rotation_speed"] * 1e-1 * 6
-            )
             raytime = dt.timedelta(seconds=raytime)
         # otherwise, calculate from time difference
         else:
@@ -649,19 +645,14 @@ class FurunoStore(AbstractDataStore):
         raytimes = np.array(
             [(x * raytime).total_seconds() for x in range(num_rays + 1)]
         )
-
-        diff = np.diff(raytimes) / 2.0
         rtime = raytimes[:-1] + diff
 
         rtime_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {}
         rng = Variable(("range",), rng, range_attrs)
         time = Variable((dim,), rtime, rtime_attrs, encoding)
 
         # get coordinates from Furuno File
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
-        sweep_number = 0
         prt_mode = "not_set"
         follow_mode = "not_set"
 
