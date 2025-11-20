@@ -464,13 +464,6 @@ def _check_iris_file(filename):
             head["structure_identifier"]
         ]["name"]
         opener = _check_identifier(structure_identifier)
-
-        if structure_identifier == "PRODUCT_HDR":
-            head = _unpack_dictionary(fh[0:LEN_PRODUCT_HDR], PRODUCT_HDR, False)
-            product_type = PRODUCT_DATA_TYPE_CODES[
-                head["product_configuration"]["product_type_code"]
-            ]["name"]
-            opener = _check_product(product_type)
     return structure_identifier, opener
 
 
