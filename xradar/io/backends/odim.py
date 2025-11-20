@@ -204,6 +204,18 @@ def _get_time(what, point="start"):
 
 
 def _get_a1gate(where):
+    """Get the a1gate value from the where dictionary.
+    
+    Parameters
+    ----------
+    where : dict
+        Dictionary containing radar parameters including 'a1gate'
+        
+    Returns
+    -------
+    int
+        The a1gate value
+    """
     return where["a1gate"]
 
 
