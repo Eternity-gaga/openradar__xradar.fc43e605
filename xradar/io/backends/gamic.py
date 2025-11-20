@@ -140,16 +140,22 @@ def _get_gamic_variable_name_and_attrs(attrs, dtype):
 
 
 def _get_range(how):
-    ngates = how["bin_count"]
-    bin_range = how["range_step"] * how["range_samples"]
-    cent_first = bin_range / 2.0
-    range_data = np.arange(
-        cent_first,
-        bin_range * ngates,
-        bin_range,
-        dtype="float32",
-    )
-    return range_data, cent_first, bin_range
+    """Extract and calculate range values from GAMIC radar data.
+
+    Parameters
+    ----------
+    how : dict
+        Dictionary containing GAMIC radar metadata.
+
+    Returns
+    -------
+    numpy.ndarray
+        Array of range values in meters.
+    """
+    range_start = how["range_start"]
+    range_step = how["range_step"]
+    range_bins = how["range_bins"]
+    return range_start + (np.arange(range_bins) * range_step)
 
 
 def _get_fixed_dim_and_angle(how):
