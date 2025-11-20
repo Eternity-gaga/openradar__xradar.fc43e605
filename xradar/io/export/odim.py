@@ -74,65 +74,47 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
     compression_opts : compression strategy
         options as needed by above filter
     """
-    # todo: check bottom-up/top-down rhi
-    dim0 = "elevation" if source.sweep_mode == "rhi" else "azimuth"
-
-    # only assume as radar moments when dimensions fit
-    keys = [key for key, val in source.items() if {dim0, "range"} == set(val.dims)]
-
-    data_list = [f"data{i + 1}" for i in range(len(keys))]
-    data_idx = np.argsort(data_list)
-    for idx in data_idx:
-        value = source[keys[idx]]
-        h5_data = destination.create_group(data_list[idx])
-        enc = value.encoding
-        dtype = enc.get("dtype", value.dtype)
-
-        # p. 21 ff
-        h5_what = h5_data.create_group("what")
-        # get maximum value for dtype for undetect if not available
-        undetect = float(enc.get("_Undetect", np.ma.minimum_fill_value(dtype)))
-
-        # set some defaults, if not available
-        scale_factor = float(enc.get("scale_factor", 1.0))
-        add_offset = float(enc.get("add_offset", 0.0))
-        _fillvalue = float(enc.get("_FillValue", undetect))
-        what = {
-            "quantity": value.name,
-            "gain": scale_factor,
-            "offset": add_offset,
-            "nodata": _fillvalue,
-            "undetect": undetect,
+    # Create data group
+    h5_data = destination.create_group("data")
+    
+    # Create what group under data
+    h5_data_what = h5_data.create_group("what")
+    data_what = {
+        "quantity": "DBZH",  # Default quantity, will be updated per moment
+        "gain": 1.0,
+        "offset": 0.0,
+        "nodata": -32768,
+        "undetect": -32768,
+    }
+    _write_odim(data_what, h5_data_what)
+    
+    # Get all data variables (moments) from source
+    moments = [var for var in source.data_vars if "time" in source[var].dims]
+    
+    # Write each moment as data1, data2, etc.
+    for i, moment in enumerate(moments, 1):
+        # Create dataN group
+        h5_data_n = h5_data.create_group(f"data{i}")
+        
+        # Create what group for this moment
+        h5_data_n_what = h5_data_n.create_group("what")
+        moment_what = {
+            "quantity": moment.upper(),
+            "gain": 1.0,
+            "offset": 0.0,
+            "nodata": -32768,
+            "undetect": -32768,
         }
-        _write_odim(what, h5_what)
-
-        # moments handling
-        val = value.sortby(dim0).values
-        fillval = _fillvalue * scale_factor
-        fillval += add_offset
-        val[np.isnan(val)] = fillval
-        val = (val - add_offset) / scale_factor
-        if np.issubdtype(dtype, np.integer):
-            val = np.rint(val).astype(dtype)
-        ds = h5_data.create_dataset(
+        _write_odim(moment_what, h5_data_n_what)
+        
+        # Write the actual data with compression
+        data = source[moment].values
+        h5_data_n.create_dataset(
             "data",
-            data=val,
+            data=data,
             compression=compression,
             compression_opts=compression_opts,
-            fillvalue=_fillvalue,
-            dtype=dtype,
         )
-        if enc["dtype"] == "uint8":
-            image = "IMAGE"
-            version = "1.2"
-            tid1 = h5py.h5t.C_S1.copy()
-            tid1.set_size(len(image) + 1)
-            H5T_C_S1_IMG = h5py.Datatype(tid1)
-            tid2 = h5py.h5t.C_S1.copy()
-            tid2.set_size(len(version) + 1)
-            H5T_C_S1_VER = h5py.Datatype(tid2)
-            ds.attrs.create("CLASS", image, dtype=H5T_C_S1_IMG)
-            ds.attrs.create("IMAGE_VERSION", version, dtype=H5T_C_S1_VER)
 
 
 def to_odim(
