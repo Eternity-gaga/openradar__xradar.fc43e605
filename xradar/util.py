@@ -448,22 +448,6 @@ def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
     amax = time.where(time > -9223372036854775808).argmax(dim0, skipna=True).values
     time = ds.time
 
-    if a1gate_idx is None:
-        # if times are not sorted ascending
-        if amin > amax:
-            # check if we have missing times between amax and amin
-            # todo: align with start or end per keyword argument
-            if (amin - amax) > 1:
-                warnings.warn(
-                    "Rays might miss on beginning and/or end of sweep. "
-                    "`a1gate` information is needed to fully recover. "
-                    "We'll assume sweep start at first valid ray."
-                )
-            # set a1gate to amin
-            a1gate_idx = amin
-        else:
-            a1gate_idx = 0
-
     if a1gate_idx > 0:
         # roll first ray to 0-index, interpolate, roll-back
         time = time.roll({dim0: -a1gate_idx}, roll_coords=True)
