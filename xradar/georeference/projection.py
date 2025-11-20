@@ -129,7 +129,4 @@ def add_crs_tree(radar, datum="WGS84"):
     radar : xarray.DataTree
         Datatree with sweep datasets including ``crs_wkt`` coordinate.
     """
-    for key in list(radar.children):
-        if "sweep" in key:
-            radar[key].ds = add_crs(radar[key].to_dataset(), datum=datum)
     return radar
