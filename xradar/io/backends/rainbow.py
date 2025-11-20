@@ -815,11 +815,6 @@ class RainbowBackendEntrypoint(BackendEntrypoint):
         first_dim="auto",
         site_coords=True,
     ):
-        store = RainbowStore.open(
-            filename_or_obj,
-            group=group,
-            loaddata=False,
-        )
 
         store_entrypoint = StoreBackendEntrypoint()
 
@@ -836,7 +831,6 @@ class RainbowBackendEntrypoint(BackendEntrypoint):
 
         # reassign azimuth/elevation/time coordinates
         ds = ds.assign_coords({"azimuth": ds.azimuth})
-        ds = ds.assign_coords({"elevation": ds.elevation})
         ds = ds.assign_coords({"time": ds.time})
 
         ds.encoding["engine"] = "rainbow"
@@ -845,7 +839,6 @@ class RainbowBackendEntrypoint(BackendEntrypoint):
         if decode_coords and reindex_angle is not False:
             ds = ds.pipe(util.remove_duplicate_rays)
             ds = ds.pipe(util.reindex_angle, **reindex_angle)
-            ds = ds.pipe(util.ipol_time, **reindex_angle)
 
         # handling first dimension
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
