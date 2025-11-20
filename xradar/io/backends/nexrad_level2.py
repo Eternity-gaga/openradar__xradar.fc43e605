@@ -286,7 +286,6 @@ class NEXRADRecordFile(NEXRADFile):
         def get_ldm(recnum):
             if recnum < 134:
                 return 0
-            mod = ((recnum - 134) // 120) + 1
             return mod
 
         if self.is_compressed:
