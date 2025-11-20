@@ -517,14 +517,8 @@ class NEXRADLevel2File(NEXRADRecordFile):
         sweep[mtype].update(data)
 
     def get_metadata_header(self):
-        """Get metadaata header"""
-        # data offsets
-        # ICD 2620010J
-        # 7.3.5 Metadata Record
-        # the above document will evolve over time
-        # please revisit and adopt accordingly
-        meta_headers = defaultdict(list)
         rec = 0
+        """Get metadaata header"""
         # iterate over alle messages until type outside [2, 3, 5, 13, 15, 18, 32]
         while True:
             self.init_record(rec)
@@ -540,6 +534,12 @@ class NEXRADLevel2File(NEXRADRecordFile):
             message_header["record_number"] = self.record_number
             message_header["filepos"] = filepos
             meta_headers[f"msg_{mtype}"].append(message_header)
+        # data offsets
+        # ICD 2620010J
+        # 7.3.5 Metadata Record
+        # the above document will evolve over time
+        # please revisit and adopt accordingly
+        meta_headers = defaultdict(list)
         return meta_headers
 
     def get_msg_5_data(self):
