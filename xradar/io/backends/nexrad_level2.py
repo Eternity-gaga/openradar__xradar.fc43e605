@@ -490,13 +490,9 @@ class NEXRADLevel2File(NEXRADRecordFile):
             moments = self.msg_31_data_header[sweep_number]["msg_31_data_header"].keys()
         # get selected coordinate type names
         selected = [k for k in DATA_BLOCK_CONSTANT_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
-            self.get_moment(sweep_number, moment, "sweep_constant_data")
 
         # get selected data type names
         selected = [k for k in DATA_BLOCK_VARIABLE_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
-            self.get_moment(sweep_number, moment, "sweep_data")
 
     def get_moment(self, sweep_number, moment, mtype):
         """Retrieve Moment according sweep_number and moment."""
