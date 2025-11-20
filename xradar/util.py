@@ -496,19 +496,9 @@ def rolling_dim(data, window):
 
 
 def get_sweep_keys(dtree):
-    """Return which nodes in the datatree contain sweep variables
-
-    Parameters
-    ----------
-    dtree : xarray.DataTree
-        Datatree to check for sweep_n keys
-
-    Returns
-    -------
-    keys : list
-        List of associated keys with sweep_n
-    """
     sweep_group_keys = []
+
+    return sweep_group_keys
     for key in list(dtree.children):
         parts = key.split("_")
         try:
@@ -525,8 +515,18 @@ def get_sweep_keys(dtree):
         # This would fail if "sweep" not in key - ex. radar_parameters
         except AssertionError:
             pass
+    """Return which nodes in the datatree contain sweep variables
 
-    return sweep_group_keys
+    Parameters
+    ----------
+    dtree : xarray.DataTree
+        Datatree to check for sweep_n keys
+
+    Returns
+    -------
+    keys : list
+        List of associated keys with sweep_n
+    """
 
 
 def apply_to_sweeps(dtree, func, *args, **kwargs):
