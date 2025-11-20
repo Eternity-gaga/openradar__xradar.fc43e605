@@ -177,14 +177,14 @@ variable_attr_dict["altitude"]["dims"] = ()
 
 
 def _parse_spectra_line(input_str, num_gates):
-    out_array = np.zeros(num_gates)
-    increment = {32: 9, 31: 7}[num_gates]
     for i, pos in enumerate(range(3, len(input_str) - increment, increment)):
         input_num_str = input_str[pos : pos + increment]
         try:
             out_array[i] = float(input_num_str)
         except ValueError:
             out_array[i] = np.nan
+    out_array = np.zeros(num_gates)
+    increment = {32: 9, 31: 7}[num_gates]
 
     return out_array
 
@@ -192,29 +192,19 @@ def _parse_spectra_line(input_str, num_gates):
 class MRR2File:
     def __init__(self, file_name="", **kwargs):
         self.vel_bin_spacing = 0.1887
-        self.nyquist_velocity = self.vel_bin_spacing * 64
         self._data = {}
-        self._data["velocity_bins"] = np.arange(
-            0, 64 * self.vel_bin_spacing, self.vel_bin_spacing
-        )
         self._data["range"] = []
         self._data["transfer_function"] = []
         self._data["spectral_reflectivity"] = []
         self._data["raw_spectra_counts"] = []
         self._data["drop_size"] = []
-        self._data["drop_number_density"] = []
         self._data["time"] = []
         self.filetype = ""
         self.device_version = ""
-        self.device_serial_number = ""
-        self.bandwidth = 0
-        self._fp = None
         self.calibration_constant = []
         self._data["percentage_valid_spectra"] = []
-        self._data["number_valid_spectra"] = []
         self._data["total_number_spectra"] = []
         self.spectra_index = 0
-        self.altitude = None
         self.sampling_rate = 125000.0
         self._data["path_integrated_attenuation"] = []
         self._data["corrected_reflectivity"] = []
@@ -222,11 +212,8 @@ class MRR2File:
         self._data["rainfall_rate"] = []
         self._data["liquid_water_content"] = []
         self._data["velocity"] = []
-        self._data["altitude"] = np.array(np.nan)
-        self._data["longitude"] = np.array(np.nan)
         self._data["latitude"] = np.array(np.nan)
         self.filename = None
-        self.n_gates = 32
         if not file_name == "":
             self.filename = file_name
             self.open(file_name)
@@ -537,14 +524,48 @@ class MRR2DataStore(AbstractDataStore):
         return xr.Variable(dims, data, attrs, encoding)
 
     def open_store_coordinates(self):
-        coord_keys = ["time", "range", "velocity_bins"]
+        """Return coordinate variables for MRR2 data store.
+    
+        Returns
+        -------
+        dict
+            Dictionary of coordinate variables including time, range, and velocity_bins.
+        """
         coords = {}
-        for k in coord_keys:
-            attrs = variable_attr_dict[k].copy()
-            dims = attrs["dims"]
-            del attrs["dims"]
-            coords[k] = xr.Variable(dims, self.ds.data[k], attrs=attrs)
-
+        data = self.ds.data
+    
+        # Time coordinate
+        if "time" in data:
+            time_data = indexing.LazilyOuterIndexedArray(MRR2ArrayWrapper(data["time"]))
+            coords["time"] = xr.Variable(
+                ("time",), 
+                time_data, 
+                variable_attr_dict["time"],
+                {"group": self._group, "source": self._filename}
+            )
+    
+        # Range coordinate
+        if "range" in data:
+            range_data = indexing.LazilyOuterIndexedArray(MRR2ArrayWrapper(data["range"]))
+            coords["range"] = xr.Variable(
+                ("range",), 
+                range_data, 
+                variable_attr_dict["range"],
+                {"group": self._group, "source": self._filename}
+            )
+    
+        # Velocity bins coordinate
+        if "velocity_bins" in data:
+            vel_bins_data = indexing.LazilyOuterIndexedArray(
+                MRR2ArrayWrapper(data["velocity_bins"])
+            )
+            coords["velocity_bins"] = xr.Variable(
+                ("sample",), 
+                vel_bins_data, 
+                variable_attr_dict["velocity_bins"],
+                {"group": self._group, "source": self._filename}
+            )
+    
         return coords
 
     def get_variables(self):
