@@ -3490,10 +3490,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         # create new sweep_data OrderedDict
         if not sweep.get("sweep_data", False):
-            sweep["sweep_data"] = OrderedDict()
-
-        # check if moment exist and return early
-        data = sweep["sweep_data"].get(moment, False)
+            pass
         if data is not False:
             return
 
@@ -3527,14 +3524,12 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         xhdr_type = phdr["product_configuration"]["product_specific_info"]["xhdr_type"]
 
-        data = raw_data[:, 6:]
-
         # extended header contains exact ray times with ms resolution
         if moment == "DB_XHDR":
             if xhdr_type == 0:
                 ext_hdr = EXTENDED_HEADER_V0
             elif xhdr_type == 1:
-                ext_hdr = EXTENDED_HEADER_V1
+                pass
             elif xhdr_type == 2:
                 ext_hdr = EXTENDED_HEADER_V2
                 warnings.warn(
@@ -3548,16 +3543,11 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             dtype = _get_struct_dtype(ext_hdr)
             if not self.rawdata:
                 data = data[:, : len_ext_hdr // 2].copy().view(dtype)
-
-        # remove missing rays marked as 0 in the following arrays
-        idx = np.where(raw_data[:, 4] != 0)[0]
         if idx.size:
             data = data[idx]
             raw_data = raw_data[idx]
 
         sweep_data = sweep["sweep_data"]
-
-        sweep_data[moment] = self.decode_data(data, prod)
 
         # get millisecond times if available
         if moment == "DB_XHDR":
@@ -3572,16 +3562,10 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             ele_start = dec_data[:, 1]
             ele_start[ele_start > 180] -= 360
             ele_stop = dec_data[:, 3]
-            ele_stop[ele_stop > 180] -= 360
-
-            # calculate beam center values
-            # find locations with reasonable difference
-            zero_index = np.where(azi_start - azi_stop > 5)
             azi_stop2 = azi_stop.copy()
             azi_stop2[zero_index[0]] += 360
             az = (azi_start + azi_stop2) / 2.0
             az[az >= 360] -= 360
-            el = (ele_start + ele_stop) / 2.0
 
             sweep_data["azi_start"] = azi_start
             sweep_data["azi_stop"] = azi_stop
@@ -3590,7 +3574,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             sweep_data["ele_stop"] = ele_stop
             sweep_data["elevation"] = el
             sweep_data["rbins"] = raw_data[:, 4]
-            sweep_data["dtime"] = raw_data[:, 5]
 
     def get_sweep(self, sweep_number, moments):
         """Load a single sweep.
