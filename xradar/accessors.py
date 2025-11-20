@@ -37,10 +37,21 @@ def accessor_constructor(self, xarray_obj):
 
 
 def create_function(func):
-    def function(self):
-        return func(self._obj)
-
-    return function
+    """Create a method from a function that operates on the accessor's _obj attribute.
+    
+    Parameters
+    ----------
+    func : callable
+        The function to convert to a method.
+        
+    Returns
+    -------
+    method : callable
+        A method that calls func with the accessor's _obj as first argument.
+    """
+    def method(self, *args, **kwargs):
+        return func(self._obj, *args, **kwargs)
+    return method
 
 
 def create_methods(funcs):
