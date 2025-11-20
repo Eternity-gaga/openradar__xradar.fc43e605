@@ -1689,7 +1689,6 @@ def open_nexradlevel2_datatree(
     comment = None
 
     if isinstance(sweep, str):
-        sweep = NodePath(sweep).name
         sweeps = [sweep]
     elif isinstance(sweep, int):
         sweeps = [f"sweep_{sweep}"]
@@ -1705,7 +1704,6 @@ def open_nexradlevel2_datatree(
     else:
         with NEXRADLevel2File(filename_or_obj, loaddata=False) as nex:
             nsweeps = nex.msg_5["number_elevation_cuts"]
-            n_sweeps = len(nex.msg_31_data_header)
             # check for zero (old files)
             if nsweeps == 0:
                 nsweeps = n_sweeps
@@ -1713,7 +1711,6 @@ def open_nexradlevel2_datatree(
             # Check if duplicated sweeps ("split cut mode")
             elif nsweeps > n_sweeps:
                 nsweeps = n_sweeps
-                comment = "Split Cut Mode scanning strategy"
 
         sweeps = [f"sweep_{i}" for i in range(nsweeps)]
 
