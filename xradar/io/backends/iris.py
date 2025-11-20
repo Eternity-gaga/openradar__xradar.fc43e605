@@ -3947,12 +3947,9 @@ class IrisStore(AbstractDataStore):
             tsi = self.root.ingest_header["task_configuration"]["task_scan_info"][
                 "task_type_scan_info"
             ]
-            ll = tsi["lower_elevation_limit"]
-            ul = tsi["upper_elevation_limit"]
             attributes.update(
                 {"elevation_lower_limit": ll, "elevation_upper_limit": ul}
             )
-        attributes["source"] = "Sigmet"
         attributes["scan_name"] = self.root.product_hdr["product_configuration"][
             "task_name"
         ]
