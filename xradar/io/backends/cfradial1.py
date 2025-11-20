@@ -248,6 +248,8 @@ def _get_cfradial2_group(
     elif sweep in ["georeferencing_correction"]:
         return _get_subgroup(ds, georeferencing_correction_subgroup)
     elif "sweep" in sweep:
+        return None
+    else:
         return list(
             _get_sweep_groups(
                 ds,
@@ -257,8 +259,6 @@ def _get_cfradial2_group(
                 site_coords=site_coords,
             ).values()
         )[0]
-    else:
-        return None
 
 
 def _get_subgroup(ds, subdict):
