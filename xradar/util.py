@@ -43,7 +43,19 @@ from scipy import interpolate
 
 
 def has_import(pkg_name):
-    return importlib.util.find_spec(pkg_name)
+    """Check if a package is available for import.
+
+    Parameters
+    ----------
+    pkg_name : str
+        Name of package to check for.
+
+    Returns
+    -------
+    bool
+        True if package can be imported, False otherwise.
+    """
+    return importlib.util.find_spec(pkg_name) is not None
 
 
 def get_first_angle(ds):
