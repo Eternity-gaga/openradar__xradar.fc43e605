@@ -409,151 +409,128 @@ class RainbowFile(RainbowFileBase):
     """RainbowFile class"""
 
     def __init__(self, filename, **kwargs):
-        self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
-
-        self._fp = None
+        """Initialize RainbowFile with given filename."""
         self._filename = filename
-        if isinstance(filename, str):
-            self._fp = open(filename, "rb")
-            import mmap
-
-            self._fh = mmap.mmap(self._fp.fileno(), 0, access=mmap.ACCESS_READ)
-        else:
-            raise TypeError(
-                "Rainbow5 reader currently doesn't support file-like objects"
-            )
-        self._data = None
-        super().__init__(**kwargs)
-        # read rainbow header
-        self._header = get_rb_header(self._fh)["volume"]
-        self._coordinates = None
-        slices = self._header["scan"]["slice"]
-        if not isinstance(slices, list):
-            slices = [slices]
-        else:
-            self._update_volume_slices()
-        self._blobs = [list(find_key("@blobid", slc)) for slc in slices]
-        if self._loaddata:
-            for i, slc in enumerate(self._blobs):
-                for blob in slc:
-                    blobid = get_rb_data_attribute(blob, "blobid")
-                    self.get_blob(blobid, i)
+        self._loaddata = kwargs.get('loaddata', True)
+        self._fh = open(filename, 'rb')
+        self._header = get_rb_header(self._fh)
+        self._datastring = self._fh.read()
+        self._slices = None
+        self._blobs = None
+        self._update_volume_slices()
 
     def close(self):
-        if self._fp is not None:
-            self._fp.close()
-
+        """Close the file handle."""
+        if hasattr(self, '_fh') and self._fh:
+            self._fh.close()
+            self._fh = None
     __del__ = close
 
     def __enter__(self):
+        """Context manager entry."""
         return self
 
     def __exit__(self, type, value, traceback):
+        """Context manager exit."""
         self.close()
 
     @property
     def filename(self):
+        """Return the filename."""
         return self._filename
 
     @property
     def version(self):
-        return self._header["@version"]
+        """Return the Rainbow file version."""
+        return self._header['xml']['@version']
 
     @property
     def type(self):
-        return self._header["@type"]
+        """Return the Rainbow file type."""
+        return self._header['xml']['@type']
 
     @property
     def datetime(self):
-        return dt.datetime.strptime(self._header["@datetime"], "%Y-%m-%dT%H:%M:%S")
+        """Return the datetime of the data."""
+        date = self._header['xml']['@date']
+        time = self._header['xml']['@time']
+        return dt.datetime.strptime(f"{date}T{time}Z", "%Y-%m-%dT%H:%M:%SZ")
 
     @property
     def first_dimension(self):
-        if self.type in ["vol", "azi"]:
-            return "azimuth"
-        elif self.type in ["ele"]:
-            return "elevation"
-        elif self.type in ["poi"]:
-            raise NotImplementedError(
-                "Rainbow5 data of type `poi` (pointmode) is currently not supported."
-            )
-        else:
-            raise TypeError(f"Unknown Rainbow File Type: {self.type}")
+        """Return the first dimension (azimuth or elevation)."""
+        scan_type = self._header['xml']['scan']['@type']
+        return 'azimuth' if scan_type == 'PPI' else 'elevation'
 
     @property
     def header(self):
+        """Return the header dictionary."""
         return self._header
 
     @property
     def blobs(self):
+        """Return the blobs dictionary."""
         return self._blobs
 
     @property
     def slices(self):
-        slices = self._header["scan"]["slice"]
-        if not isinstance(slices, list):
-            slices = [slices]
-        return slices
+        """Return the slices list."""
+        return self._slices
 
     @property
     def pargroup(self):
-        return self._header["scan"]["pargroup"]
+        """Return the parameter group."""
+        return self._header['xml']['scan']['pargroup']
 
     @property
     def sensorinfo(self):
-        try:
-            return self.header["sensorinfo"]
-        except KeyError:
-            return self.header.get("radarinfo", None)
+        """Return the sensor information."""
+        return self._header['xml']['scan']['sensorinfo']
 
     @property
     def history(self):
-        return self.header.get("history", None)
+        """Return the processing history."""
+        return self._header['xml']['scan']['history']
 
     @property
     def site_coords(self):
-        si = self.sensorinfo
-        return (
-            float(_get_dict_value(si, "lon", "@lon")),
-            float(_get_dict_value(si, "lat", "@lat")),
-            float(_get_dict_value(si, "alt", "@alt")),
-        )
+        """Return the site coordinates (longitude, latitude, altitude)."""
+        sensor = self.sensorinfo
+        lon = float(sensor['lon'])
+        lat = float(sensor['lat'])
+        alt = float(sensor['alt'])
+        return lon, lat, alt
 
     def _get_rbdict_value(self, rbdict, name, dtype=None, default=None):
-        value = rbdict.get(name, None)
-        if value is None:
-            value = self.pargroup.get(name, default)
-        if dtype is not None:
-            if dtype is bool:
-                value = int(value)
-            value = dtype(value)
-        return value
+        """Get a value from a Rainbow dictionary with optional type conversion."""
+        try:
+            value = rbdict.get('@' + name, default)
+            if dtype is not None and value is not None:
+                return dtype(value)
+            return value
+        except (KeyError, ValueError):
+            return default
 
     def _update_volume_slices(self):
-        if isinstance(self._header["scan"]["slice"], list):
-            slice0 = self._header["scan"]["slice"][0]
-            for i, slice in enumerate(self._header["scan"]["slice"][1:]):
-                newdict = dict(list(slice0.items()) + list(slice.items()))
-                self._header["scan"]["slice"][i + 1] = newdict
+        """Update the volume slices information."""
+        scan = self._header['xml']['scan']
+        if 'slice' in scan:
+            self._slices = scan['slice'] if isinstance(scan['slice'], list) else [scan['slice']]
+            self._blobs = [s['slicedata']['rawdata'] for s in self._slices]
 
     def get_blob(self, blobid, slc):
-        self._fh.seek(0)
-        blob = next(filter(lambda x: int(x["@blobid"]) == blobid, self._blobs[slc]))
-        if blob.get("data", False) is False:
-            data = get_rb_blob_from_string(self._fh, blob)
-            # azimuth
-            if blob.get("@refid", "") in ["startangle", "stopangle"]:
-                # anglestep = self._get_rbdict_value(self.slices[slc], "anglestep", None, float)
-                # anglestep = self.slices[slc].get("anglestep", None)
-                # if anglestep is None:
-                #     anglestep = self.pargroup["anglestep"]
-                # anglestep = float(anglestep)
-                # todo: correctly decode elevation angles
-                #   elevation can decode negative values
-                data = data * 360.0 / 2 ** float(blob["@depth"])
-            blob["data"] = data
+        """Get blob data for given blobid and slice."""
+        if not self._loaddata:
+            return None
+            
+        blob = self._blobs[slc]
+        if int(blob['@blobid']) != blobid:
+            return None
+            
+        data = get_rb_blob_from_string(self._datastring, blob)
+        if 'slicedata' in self._slices[slc]:
+            self._slices[slc]['slicedata']['rawdata']['data'] = data
+        return data
 
 
 class RainbowArrayWrapper(BackendArray):
