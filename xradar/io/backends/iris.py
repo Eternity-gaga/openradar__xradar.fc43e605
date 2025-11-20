@@ -3519,11 +3519,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         if not sweep.get("ray_offsets", False):
             self._get_ray_record_offsets_and_data(sweep_number, raw_data, idx=idx)
         else:
-            for i, (rnum, roff) in enumerate(sweep["ray_offsets"][moment_type["name"]]):
-                if self.rh.recnum != rnum:
-                    self.init_record(rnum)
-                self.rh.pos = roff
-                self.get_ray(raw_data[i])
+            pass
 
         xhdr_type = phdr["product_configuration"]["product_specific_info"]["xhdr_type"]
 
