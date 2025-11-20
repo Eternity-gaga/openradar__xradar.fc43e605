@@ -185,7 +185,7 @@ def decode_array(data, scale=1.0, offset=0, offset2=0, tofloat=False, mask=None)
     # numpy 2 changed casting rules
     # so we need to cast to float beforehand
     data = data.astype(np.float64)
-    return (data + offset) / scale + offset2
+    return data / scale + offset2
 
 
 def decode_vel(data, **kwargs):
