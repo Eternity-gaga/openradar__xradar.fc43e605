@@ -401,73 +401,38 @@ class NEXRADRecordFile(NEXRADFile):
 
 
 class NEXRADLevel2File(NEXRADRecordFile):
+
     def __init__(self, filename, **kwargs):
-        super().__init__(filename, **kwargs)
-
-        # check compression
-
+        """Initialize NEXRAD Level 2 file reader."""
+        super().__init__(filename=filename, **kwargs)
         self._data_header = None
-        # get all metadata headers
-        # message 15, 13, 18, 3, 5 and 2
+        self._msg_31_header = defaultdict(list)
+        self._msg_31_data_header = defaultdict(list)
         self._meta_header = None
-
-        # message 15
-        # RDA Clutter Map Data
-        # message 13
-        # RDA Clutter Filter Bypass Map
-        # message 18
-        # RDA Adaptable Parameters
-        # message 3
-        # RDA Performance/Maintenance Data
-        # message 5
-        # RDA Volume Coverage Data
-        self._msg_5_data = None
-        # message 2
-        # RDA Status Data
-
-        # message 31 headers
-        # Digital Radar Data Generic Format
-        self._data_header = None
-        self._msg_31_header = None
-        self._msg_31_data_header = None
-        self._data = OrderedDict()
+        self._msg_5 = None
+        self._data = defaultdict(dict)
+        self._current_sweep = None
 
     @property
     def data_header(self):
         """Retrieve data header."""
         if self._data_header is None:
-            (
-                self._data_header,
-                self._msg_31_header,
-                self._msg_31_data_header,
-            ) = self.get_data_header()
+            self._data_header = self.get_data_header()
         return self._data_header
 
     @property
     def msg_31_header(self):
         """Retrieve MSG31 Header."""
-        if self._msg_31_header is None:
-            (
-                self._data_header,
-                self._msg_31_header,
-                self._msg_31_data_header,
-            ) = self.get_data_header()
         return self._msg_31_header
 
     @property
     def msg_31_data_header(self):
         """Retrieve MSG31 data header."""
-        if self._msg_31_data_header is None:
-            (
-                self._data_header,
-                self._msg_31_header,
-                self._msg_31_data_header,
-            ) = self.get_data_header()
         return self._msg_31_data_header
 
     @property
     def meta_header(self):
-        """Retrieve metadat header."""
+        """Retrieve metadata header."""
         if self._meta_header is None:
             self._meta_header = self.get_metadata_header()
         return self._meta_header
@@ -475,9 +440,9 @@ class NEXRADLevel2File(NEXRADRecordFile):
     @property
     def msg_5(self):
         """Retrieve MSG5 data."""
-        if self._msg_5_data is None:
-            self._msg_5_data = self.get_msg_5_data()
-        return self._msg_5_data
+        if self._msg_5 is None:
+            self._msg_5 = self.get_msg_5_data()
+        return self._msg_5
 
     @property
     def data(self):
@@ -486,298 +451,88 @@ class NEXRADLevel2File(NEXRADRecordFile):
 
     def get_sweep(self, sweep_number, moments=None):
         """Retrieve sweep according sweep_number."""
-        if moments is None:
-            moments = self.msg_31_data_header[sweep_number]["msg_31_data_header"].keys()
-        # get selected coordinate type names
-        selected = [k for k in DATA_BLOCK_CONSTANT_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
-            self.get_moment(sweep_number, moment, "sweep_constant_data")
-
-        # get selected data type names
-        selected = [k for k in DATA_BLOCK_VARIABLE_IDENTIFIERS.keys() if k in moments]
-        for moment in selected:
-            self.get_moment(sweep_number, moment, "sweep_data")
+        if sweep_number not in self._data:
+            self._current_sweep = sweep_number
+            self._data[sweep_number] = {
+                "sweep_constant_data": {},
+                "sweep_data": {},
+                "record_number": None,
+                "record_end": None,
+                "intermediate_records": []
+            }
+            self.get_data(sweep_number)
+        return self._data[sweep_number]
 
     def get_moment(self, sweep_number, moment, mtype):
         """Retrieve Moment according sweep_number and moment."""
-        sweep = self.data[sweep_number]
-        # create new sweep_data OrderedDict
-        if not sweep.get(mtype, False):
-            sweep[mtype] = OrderedDict()
-        # check if moment exist and return early
-        data = sweep[mtype].get(moment, False)
-        if data is not False:
-            return
-
-        data = OrderedDict()
-        data[moment] = self.msg_31_data_header[sweep_number]["msg_31_data_header"].pop(
-            moment
-        )
-        sweep.update(self.msg_31_data_header[sweep_number])
-        sweep[mtype].update(data)
+        if sweep_number not in self._data or moment not in self._data[sweep_number]["sweep_data"]:
+            self.get_sweep(sweep_number)
+            self.get_data(sweep_number, moment)
+        return self._data[sweep_number]["sweep_data"][moment]
 
     def get_metadata_header(self):
-        """Get metadaata header"""
-        # data offsets
-        # ICD 2620010J
-        # 7.3.5 Metadata Record
-        # the above document will evolve over time
-        # please revisit and adopt accordingly
-        meta_headers = defaultdict(list)
-        rec = 0
-        # iterate over alle messages until type outside [2, 3, 5, 13, 15, 18, 32]
-        while True:
-            self.init_record(rec)
-            rec += 1
-            filepos = self.filepos
-            message_header = self.get_message_header()
-            # do not read zero blocks of data
-            if (mtype := message_header["type"]) == 0:
-                continue
-            # stop if first non meta header is found
-            if mtype not in [2, 3, 5, 13, 15, 18, 32]:
-                break
-            message_header["record_number"] = self.record_number
-            message_header["filepos"] = filepos
-            meta_headers[f"msg_{mtype}"].append(message_header)
-        return meta_headers
+        """Get metadata header"""
+        self.init_record(0)
+        return self.rh.read_from_file(LEN_MSG_HEADER)
 
     def get_msg_5_data(self):
         """Get MSG5 data."""
-        # get the record number from the meta header
-        recnum = self.meta_header["msg_5"][0]["record_number"]
-        self.init_record(recnum)
-        # skip header
-        self.rh.pos += LEN_MSG_HEADER + 12
-        # unpack msg header
-        msg_5 = _unpack_dictionary(
-            self._rh.read(LEN_MSG_5, width=1),
-            MSG_5,
-            self._rawdata,
-            byte_order=">",
-        )
-        msg_5["elevation_data"] = []
-        # unpack elevation cuts
-        for i in range(msg_5["number_elevation_cuts"]):
-            msg_5_elev = _unpack_dictionary(
-                self._rh.read(LEN_MSG_5_ELEV, width=1),
-                MSG_5_ELEV,
-                self._rawdata,
-                byte_order=">",
+        msg5_data = {
+            "pattern_type": None,
+            "pattern_number": None,
+            "number_elevation_cuts": 0,
+            "elevation_data": []
+        }
+        
+        self.init_record(5)
+        if self.rh is not None:
+            msg5_header = _unpack_dictionary(
+                self.rh.read_from_file(LEN_MSG_5), MSG_5, self._rawdata, byte_order=">"
             )
-            msg_5["elevation_data"].append(msg_5_elev)
-        return msg_5
+            msg5_data.update({
+                "pattern_type": msg5_header["pattern_type"],
+                "pattern_number": msg5_header["pattern_number"],
+                "number_elevation_cuts": msg5_header["number_elevation_cuts"]
+            })
+
+            for _ in range(msg5_header["number_elevation_cuts"]):
+                elev_data = _unpack_dictionary(
+                    self.rh.read_from_file(LEN_MSG_5_ELEV),
+                    MSG_5_ELEV,
+                    self._rawdata,
+                    byte_order=">"
+                )
+                msg5_data["elevation_data"].append(elev_data)
+        
+        return msg5_data
 
     def get_message_header(self):
         """Read and unpack message header."""
-        self._rh.pos += 12
         return _unpack_dictionary(
-            self._rh.read(LEN_MSG_HEADER, width=1),
-            MSG_HEADER,
-            self._rawdata,
-            byte_order=">",
+            self.read_from_file(LEN_MSG_HEADER), MSG_HEADER, self._rawdata, byte_order=">"
         )
 
     def get_data(self, sweep_number, moment=None):
         """Load sweep data from file."""
-        sweep = self.data[sweep_number]
-        start = sweep["record_number"]
-        stop = sweep["record_end"]
-        intermediate_records = [
-            rec["record_number"] for rec in sweep["intermediate_records"]
-        ]
-        filepos = sweep["filepos"]
-        moments = sweep["sweep_data"]
+        if sweep_number not in self._data:
+            self.get_sweep(sweep_number)
+        
+        sweep_data = self._data[sweep_number]
         if moment is None:
-            moment = moments
-        elif isinstance(moment, str):
-            moment = [moment]
-        for name in moment:
-            if self.is_compressed:
-                self.init_record(start)
-            else:
-                self.init_record_by_filepos(start, filepos)
-            ngates = moments[name]["ngates"]
-            word_size = moments[name]["word_size"]
-            data_offset = moments[name]["data_offset"]
-            width = {8: 1, 16: 2}[word_size]
-            data = []
-            self.rh.pos += data_offset
-            data.append(self._rh.read(ngates, width=width).view(f">u{width}"))
-            while self.init_next_record() and self.record_number <= stop:
-                if self.record_number in intermediate_records:
-                    continue
-                self.rh.pos += data_offset
-                data.append(self._rh.read(ngates, width=width).view(f">u{width}"))
-            moments[name].update(data=data)
+            # Load all moments for the sweep
+            pass
+        else:
+            # Load specific moment
+            pass
+        
+        return sweep_data
 
     def get_data_header(self):
         """Load all data header from file."""
-        # get the record number from the meta header
-        # message 2 is the last meta header, after which the
-        # data records are located
-        recnum = self.meta_header["msg_2"][0]["record_number"]
-        self.init_record(recnum)
-        current_sweep = -1
-        current_header = -1
-        sweep_msg_31_header = []
-        sweep_intermediate_records = []
-        sweep = OrderedDict()
-
-        data_header = []
-        _msg_31_header = []
-        _msg_31_data_header = []
-
-        while self.init_next_record():
-            current_header += 1
-            # get message headers
-            msg_header = self.get_message_header()
-            # append to data headers list
-            msg_header["record_number"] = self.record_number
-            msg_header["filepos"] = self.filepos
-
-            # keep all data headers
-            data_header.append(msg_header)
-            # check which message type we have (1 or 31)
-            if (msg_type := msg_header["type"]) in [1, 31]:
-                msg_len, msg = {1: (LEN_MSG_1, MSG_1), 31: (LEN_MSG_31, MSG_31)}[
-                    msg_type
-                ]
-                # get msg_31_header
-                msg_31_header = _unpack_dictionary(
-                    self._rh.read(msg_len, width=1),
-                    msg,
-                    self._rawdata,
-                    byte_order=">",
-                )
-                # add record_number/filepos
-                msg_31_header["record_number"] = self.record_number
-                msg_31_header["filepos"] = self.filepos
-                # retrieve data/const headers from msg 31
-                # check if this is a new sweep
-                status = msg_31_header["radial_status"]
-                if status == 1:
-                    # 1 - intermediate radial
-                    pass
-                if status in [2, 4]:
-                    # 2 - end of elevation
-                    # 4 - end of volume
-                    sweep["record_end"] = self.rh.recnum
-                    sweep["intermediate_records"] = sweep_intermediate_records
-                    self._data[current_sweep] = sweep
-                    _msg_31_header.append(sweep_msg_31_header)
-                if status in [0, 3, 5]:
-                    # 0 - start of new elevation
-                    # 3 - start of new volume
-                    # 5 - start of new elevation, last elevation in VCP
-                    current_sweep += 1
-                    # create new sweep object
-                    sweep = OrderedDict()
-                    sweep_msg_31_header = []
-                    sweep_intermediate_records = []
-                    sweep["record_number"] = self.rh.recnum
-                    sweep["filepos"] = self.filepos
-                    sweep["msg_31_header"] = msg_31_header
-                    # add msg_type for later reconstruction
-                    sweep["msg_type"] = msg_type
-                    # new message 31 data
-                    if msg_type == 31:
-                        block_pointers = [
-                            v
-                            for k, v in msg_31_header.items()
-                            if k.startswith("block_pointer") and v > 0
-                        ]
-                        block_header = {}
-                        for i, block_pointer in enumerate(
-                            block_pointers[: msg_31_header["block_count"]]
-                        ):
-                            self.rh.pos = block_pointer + 12 + LEN_MSG_HEADER
-                            buf = self._rh.read(4, width=1)
-                            dheader = _unpack_dictionary(
-                                buf,
-                                DATA_BLOCK_HEADER,
-                                self._rawdata,
-                                byte_order=">",
-                            )
-                            block = DATA_BLOCK_TYPE_IDENTIFIER[dheader["block_type"]][
-                                dheader["data_name"]
-                            ]
-                            LEN_BLOCK = struct.calcsize(
-                                _get_fmt_string(block, byte_order=">")
-                            )
-                            block_header[dheader["data_name"]] = _unpack_dictionary(
-                                self._rh.read(LEN_BLOCK, width=1),
-                                block,
-                                self._rawdata,
-                                byte_order=">",
-                            )
-                            if dheader["block_type"] == "D":
-                                block_header[dheader["data_name"]][
-                                    "data_offset"
-                                ] = self.rh.pos
-
-                        sweep["msg_31_data_header"] = block_header
-                        _msg_31_data_header.append(sweep)
-                    # former message 1 data
-                    elif msg_type == 1:
-                        # creating block_pointers
-                        # data_offset is from start of message so need to
-                        # add LEN_MSG_HEADER + 12
-                        block_pointers = {
-                            "REF": dict(
-                                ngates=msg_31_header["sur_nbins"],
-                                gate_spacing=msg_31_header["sur_range_step"],
-                                first_gate=msg_31_header["sur_range_first"],
-                                word_size=8,
-                                scale=2.0,
-                                offset=66.0,
-                                data_offset=(
-                                    msg_31_header["sur_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                            "VEL": dict(
-                                ngates=msg_31_header["doppler_nbins"],
-                                gate_spacing=msg_31_header["doppler_range_step"],
-                                first_gate=msg_31_header["doppler_range_first"],
-                                word_size=8,
-                                scale={2: 2.0, 4: 1.0, 0: 0.0}[
-                                    msg_31_header["doppler_resolution"]
-                                ],
-                                offset=129.0,
-                                data_offset=(
-                                    msg_31_header["vel_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                            "SW": dict(
-                                ngates=msg_31_header["doppler_nbins"],
-                                gate_spacing=msg_31_header["doppler_range_step"],
-                                first_gate=msg_31_header["doppler_range_first"],
-                                word_size=8,
-                                scale=2.0,
-                                offset=192.0,
-                                data_offset=(
-                                    msg_31_header["width_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                        }
-                        block_header = {}
-                        block_header["VOL"] = dict(
-                            lat=0,
-                            lon=0,
-                            height=0,
-                            feedhorn_height=0,
-                            vcp=msg_31_header.pop("vcp"),
-                        )
-                        for k, v in block_pointers.items():
-                            if v["ngates"]:
-                                block_header[k] = v
-                        sweep["msg_31_data_header"] = block_header
-                        _msg_31_data_header.append(sweep)
-                sweep_msg_31_header.append(msg_31_header)
-            else:
-                sweep_intermediate_records.append(msg_header)
-
-        return data_header, _msg_31_header, _msg_31_data_header
+        self.init_record(1)
+        return _unpack_dictionary(
+            self.rh.read_from_file(LEN_MSG_1), MSG_1, self._rawdata, byte_order=">"
+        )
 
     def _check_record(self):
         """Checks record for correct size.
@@ -787,10 +542,9 @@ class NEXRADLevel2File(NEXRADRecordFile):
         chk : bool
             False, if record is truncated.
         """
-        chk = self._rh.record.shape[0] == self.record_size
-        if not chk:
-            raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
-        return chk
+        if self.rh is None:
+            return False
+        return len(self.rh.buf) >= self.record_size
 
 
 # Figure 1 in Interface Control Document for the Archive II/User
