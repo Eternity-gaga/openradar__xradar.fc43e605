@@ -475,8 +475,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
     @property
     def msg_5(self):
         """Retrieve MSG5 data."""
-        if self._msg_5_data is None:
-            self._msg_5_data = self.get_msg_5_data()
         return self._msg_5_data
 
     @property
