@@ -249,17 +249,6 @@ def get_rb_blob_data(datastring, blobid):
     size = int(get_rb_blob_attribute(xmldict, "size"))
     data = datastring[end + 2 : end + 2 + size]  # read blob data to string
 
-    # decompress if necessary
-    if cmpr == "qt":
-        # the first 4 bytes contain the uncompressed size in big endian
-        usize = int.from_bytes(data[:4], "big")
-        data = decompress(data[4:])
-        if len(data) != usize:
-            raise ValueError(
-                f"Data size mismatch. {usize} bytes expected, "
-                f"{len(data)} bytes read."
-            )
-
     return data
 
 
