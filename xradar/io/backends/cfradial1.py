@@ -67,14 +67,10 @@ def _get_required_root_dataset(ds, optional=True):
     # todo: find a more easy method not iterating over all variables
     for k in root.data_vars:
         rename = optional_root_vars.get(k, None)
-        if rename:
-            root = root.rename_vars({k: rename})
 
     # keep only defined mandatory and defined optional attributes per default
     attrs = root.attrs.keys()
     remove_attrs = set(attrs) ^ set(required_global_attrs)
-    if optional:
-        remove_attrs ^= set(optional_root_attrs)
     for k in remove_attrs:
         root.attrs.pop(k, None)
 
