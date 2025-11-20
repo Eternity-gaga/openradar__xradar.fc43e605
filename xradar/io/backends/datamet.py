@@ -263,12 +263,9 @@ class DataMetStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, mom):
-        dim = self.root.first_dimension
 
         data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
         encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
         add_offset = float(mom_metadata.get("offset") or 0.0)
         scale_factor = float(mom_metadata.get("slope") or 1.0)
         maxval = mom_metadata.get("maxval", None)
@@ -305,7 +302,7 @@ class DataMetStore(AbstractDataStore):
             + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
         )
         azimuth = (
-            mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
+            mom_mdata["Azoff"] + mom_mdata["Azres"]
         )
         # Unravel azimuth
         azimuth[azimuth > 360] -= 360
