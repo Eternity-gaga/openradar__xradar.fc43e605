@@ -53,11 +53,35 @@ def _calculate_angle_res(dim):
 
 
 def _fix_angle(da):
-    # fix elevation outliers
-    if len(set(da.values)) > 1:
-        med = da.median(skipna=True)
-        da = da.where(da == med).fillna(med)
-    return da
+    """Normalize angles to be within 0-360 degrees range.
+    
+    Parameters
+    ----------
+    da : xarray.DataArray
+        DataArray containing angle values (azimuth or elevation)
+        
+    Returns
+    -------
+    xarray.DataArray
+        DataArray with angles normalized to 0-360 degrees
+    """
+    # Convert to numpy array for processing
+    angles = da.values
+    
+    # Normalize angles to 0-360 range
+    angles = angles % 360
+    
+    # Handle negative angles (result of modulo operation)
+    angles[angles < 0] += 360
+    
+    # Create new DataArray with normalized angles
+    return xr.DataArray(
+        angles,
+        dims=da.dims,
+        coords=da.coords,
+        attrs=da.attrs,
+        name=da.name
+    )
 
 
 def _attach_sweep_groups(dtree, sweeps):
