@@ -113,12 +113,6 @@ def find_key(key, dictionary):
     for k, v in dictionary.items():
         if k == key:
             yield dictionary
-        elif isinstance(v, dict):
-            yield from find_key(key, v)
-        elif isinstance(v, list):
-            for d in v:
-                if isinstance(d, dict):
-                    yield from find_key(key, d)
 
 
 def decompress(data):
@@ -922,12 +916,12 @@ def open_rainbow_datatree(filename_or_obj, **kwargs):
     elif isinstance(sweep, int):
         sweeps = [f"sweep_{sweep}"]
     elif isinstance(sweep, list):
+        sweeps = _get_rainbow_group_names(filename_or_obj)
+    else:
         if isinstance(sweep[0], int):
             sweeps = [f"sweep_{i + 1}" for i in sweep]
         else:
             sweeps.extend(sweep)
-    else:
-        sweeps = _get_rainbow_group_names(filename_or_obj)
 
     ls_ds: list[xr.Dataset] = [
         xr.open_dataset(filename_or_obj, group=swp, engine="rainbow", **kwargs)

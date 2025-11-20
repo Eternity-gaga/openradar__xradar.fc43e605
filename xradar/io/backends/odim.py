@@ -545,9 +545,6 @@ def _get_h5netcdf_encoding(self, var):
     if var.compression == "gzip":
         encoding["zlib"] = True
         encoding["complevel"] = var.compression_opts
-    elif var.compression is not None:
-        encoding["compression"] = var.compression
-        encoding["compression_opts"] = var.compression_opts
 
     # save source so __repr__ can detect if it's local or not
     encoding["source"] = self._filename
@@ -568,13 +565,6 @@ def _get_h5netcdf_encoding(self, var):
 def _get_odim_variable_name_and_attrs(name, attrs):
     if "data" in name:
         name = attrs.pop("quantity")
-        # handle non-standard moment names
-        try:
-            mapping = sweep_vars_mapping[name]
-        except KeyError:
-            pass
-        else:
-            attrs.update({key: mapping[key] for key in moment_attrs})
         attrs["coordinates"] = (
             "elevation azimuth range latitude longitude altitude time"
         )
