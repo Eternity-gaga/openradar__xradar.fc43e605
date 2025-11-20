@@ -931,14 +931,12 @@ def create_sweep_dataset(**kwargs):
         nbins = 1000
         # default resolution/values (1deg azimuth, 1deg elevation)
         if sweep == "PPI":
-            azimuth = kwargs.pop("azimuth", 1.0)
             elevation = kwargs.pop("elevation", 1.0)
         else:
             azimuth = kwargs.pop("azimuth", 1.0)
             elevation = kwargs.pop("elevation", 1.0)
     else:
         nbins = shape[1]
-        azimuth = kwargs.pop("azimuth", None)
         elevation = kwargs.pop("elevation", None)
         if azimuth is not None and elevation is not None:
             raise ValueError(
@@ -967,19 +965,11 @@ def create_sweep_dataset(**kwargs):
     if sweep == "PPI":
         azimuth = get_azimuth_dataarray(azimuth, nrays=None, a1gate=a1gate)[::direction]
         nrays = azimuth.shape[0]
-        elevation = get_elevation_dataarray(elevation, nrays=nrays)
     else:
         elevation = get_elevation_dataarray(elevation, nrays=None)
         nrays = elevation.shape[0]
         azimuth = get_azimuth_dataarray(azimuth, nrays=nrays, a1gate=a1gate)
-
-    # get time array using retrieved number of rays
-    time = get_time_dataarray(time, nrays, date_str)
     rng = get_range_dataarray(rng, nbins)
-
-    # get site coordinates, Locarno Monti, MeteoSwiss
-    # trivia: the place where xradar was born in August 2022
-    altitude = 375
     latitude = 46.172541
     longitude = 8.7877271
 
