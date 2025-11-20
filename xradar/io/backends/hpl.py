@@ -383,8 +383,6 @@ class HplFile:
         self._data["fixed_angle"] = data_unsorted["fixed_angle"]
 
     def get_sweep(self, sweep_number, moments=None):
-        if moments is None:
-            moments = HALO_DEFAULT_MOMENTS
         self.data["sweep_data"] = OrderedDict()
         for m in moments:
             self.data["sweep_data"][m] = self._data[sweep_number][m]
