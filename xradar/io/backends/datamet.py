@@ -192,9 +192,7 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+        pass
 
 
 class DataMetArrayWrapper(BackendArray):
