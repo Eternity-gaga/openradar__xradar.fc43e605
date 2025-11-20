@@ -40,6 +40,20 @@ from ...util import has_import
 
 
 def to_cfradial2(dtree, filename, engine=None, timestep=None):
+
+    root = dtree["/"].to_dataset()
+    if engine is None:
+        if has_import("netCDF4"):
+            engine == "netcdf4"
+        elif has_import("h5netcdf"):
+            engine == "h5netcdf"
+        else:
+            raise ImportError(
+                "xradar: ``netCDF4`` or ``h5netcdf`` needed to perform this operation."
+            )
+
+    # write DataTree
+    dtree.to_netcdf(filename, engine=engine)
     """Save DataTree to CfRadial2 compliant file.
 
     Parameters
@@ -56,15 +70,10 @@ def to_cfradial2(dtree, filename, engine=None, timestep=None):
     engine : str
         Either `netcdf4` or `h5netcdf`.
     """
-    if engine is None:
-        if has_import("netCDF4"):
-            engine == "netcdf4"
-        elif has_import("h5netcdf"):
-            engine == "h5netcdf"
-        else:
-            raise ImportError(
-                "xradar: ``netCDF4`` or ``h5netcdf`` needed to perform this operation."
-            )
+    # add xradar version to history
+    xradar_version = version("xradar")
+    root.attrs["history"] += f": xradar v{xradar_version} CfRadial2 export"
+    root.attrs["version"] = "2.0"
 
     # iterate over DataTree and make subgroups cfradial2 compliant
     for grp in dtree.groups:
@@ -75,14 +84,5 @@ def to_cfradial2(dtree, filename, engine=None, timestep=None):
                     optional=False,
                 )
             )
-
-    root = dtree["/"].to_dataset()
     # fix Conventions
     root.attrs["Conventions"] = "Cf/Radial"
-    root.attrs["version"] = "2.0"
-    # add xradar version to history
-    xradar_version = version("xradar")
-    root.attrs["history"] += f": xradar v{xradar_version} CfRadial2 export"
-
-    # write DataTree
-    dtree.to_netcdf(filename, engine=engine)
