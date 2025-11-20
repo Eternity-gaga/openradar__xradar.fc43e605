@@ -285,16 +285,11 @@ def _get_radar_calibration(ds):
         # extract group variables
         subgroup = ds.drop_dims(list(set(ds.dims) ^ {calib[0]}))
         drop = [k for k, v in subgroup.variables.items() if calib[0] not in v.dims]
-        subgroup = subgroup.drop_vars(drop).squeeze(calib[0])
         calib_vars = {}
         for name in subgroup.data_vars:
-            item = next(
-                filter(lambda x: x[0] in name, radar_calibration_subgroup.items())
-            )
             item = item[1] if item[1] else item[0]
             calib_vars[name] = item
         subgroup = subgroup.rename_vars(calib_vars)
-        subgroup.attrs = {}
         return subgroup
     else:
         return Dataset()
