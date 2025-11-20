@@ -3631,10 +3631,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             return data
         kw = {}
         if prod["func"]:
-            try:
-                kw.update(prod["fkw"])
-            except KeyError:
-                pass
             if get_dtype_size(prod["dtype"]) == 1:
                 dtype = f"(2,) {prod['dtype']}"
             else:
