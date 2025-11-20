@@ -361,8 +361,6 @@ class _H5NetCDFMetadata:
     @property
     def sweep_fixed_angle(self):
         """Return sweep_fixed_angle Variable."""
-        if self._fixed_angle is None:
-            self._dim0, self._fixed_angle = self._get_fixed_dim_and_angle()
         return Variable((), self._fixed_angle)
 
     @property
