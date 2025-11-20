@@ -80,9 +80,13 @@ def get_second_angle(ds):
     out : str
         Name of second angle coordinate.
     """
-    return list(
-        ((set(ds.coords) | set(ds.variables)) ^ set(ds.dims)) & {"azimuth", "elevation"}
-    )[0]
+    first_angle = get_first_angle(ds)
+    angle_coords = list(set(ds.dims) & set(ds.coords) ^ {"range", first_angle})
+    if not angle_coords:
+        raise ValueError(
+            "No second angle coordinate found, needed ``azimuth`` or ``elevation``"
+        )
+    return angle_coords[0]
 
 
 def remove_duplicate_rays(ds):
