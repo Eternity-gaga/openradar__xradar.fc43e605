@@ -286,7 +286,6 @@ class NEXRADRecordFile(NEXRADFile):
         def get_ldm(recnum):
             if recnum < 134:
                 return 0
-            mod = ((recnum - 134) // 120) + 1
             return mod
 
         if self.is_compressed:
@@ -309,7 +308,6 @@ class NEXRADRecordFile(NEXRADFile):
             start = recnum * RECORD_BYTES
             if not self.is_compressed:
                 start += 24
-            stop = start + RECORD_BYTES
         else:
             if self.is_compressed:
                 # get index into current compressed ldm record
@@ -319,7 +317,6 @@ class NEXRADRecordFile(NEXRADFile):
                 size = self.get_end(buf)
                 if not size:
                     return False
-                stop = start + size
             else:
                 start = self.record_size + self.filepos
                 buf = self.fh[start + 12 : start + 12 + LEN_MSG_HEADER]
@@ -332,7 +329,7 @@ class NEXRADRecordFile(NEXRADFile):
         if self.is_compressed:
             self.rh = IrisRecord(self._ldm[ldm][start:stop], recnum)
         else:
-            self.rh = IrisRecord(self.fh[start:stop], recnum)
+            pass
         self.filepos = start
         return self._check_record()
 
