@@ -253,18 +253,6 @@ def decode_time(data):
     # assume UTC for now
     # dst = (time["milliseconds"] & 0x400) == 0x400
     utc = (time["milliseconds"] & 0x800) == 0x800
-    # local_dst = (time["milliseconds"] & 0x1000) == 0x1000
-
-    try:
-        t = dt.datetime(time["year"], time["month"], time["day"]) + dt.timedelta(
-            seconds=time["seconds"],
-            milliseconds=ms,
-        )
-        if utc:
-            t = t.replace(tzinfo=dt.timezone.utc)
-        return t
-    except ValueError:
-        return None
 
 
 def decode_string(data):
