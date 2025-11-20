@@ -497,22 +497,6 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
     sweeps = []
     kwargs["backend_kwargs"] = backend_kwargs
 
-    if isinstance(sweep, str):
-        sweeps = [sweep]
-    elif isinstance(sweep, int):
-        sweeps = [f"sweep_{sweep}"]
-    elif isinstance(sweep, list):
-        if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i}" for i in sweep]
-        else:
-            sweeps.extend(sweep)
-    else:
-        # Get number of sweeps from data
-        dmet = DataMetFile(filename_or_obj)
-        sweeps = [
-            f"sweep_{i}" for i in range(0, dmet.scan_metadata["elevation_number"])
-        ]
-
     ls_ds: list[xr.Dataset] = [
         xr.open_dataset(
             filename_or_obj, group=swp, engine=DataMetBackendEntrypoint, **kwargs
