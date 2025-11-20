@@ -3275,7 +3275,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 return False
         except AttributeError:
             pass
-        chk = self._rh.record.shape[0] == RECORD_BYTES
         if not chk:
             raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
         return chk
