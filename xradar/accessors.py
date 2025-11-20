@@ -62,10 +62,16 @@ class XradarAccessor:
     Common Datatree, Dataset, DataArray accessor functionality.
     """
 
-    def __init__(
-        self, xarray_obj: xr.Dataset | xr.DataArray | xr.DataTree
-    ) -> XradarAccessor:
-        self.xarray_obj = xarray_obj
+    def __init__(self, xarray_obj: (xr.Dataset | xr.DataArray | xr.DataTree)
+        ) ->XradarAccessor:
+        """Initialize the XradarAccessor with an xarray object.
+        
+        Parameters
+        ----------
+        xarray_obj : xr.Dataset | xr.DataArray | xr.DataTree
+            The xarray object to attach the accessor to.
+        """
+        self._obj = xarray_obj
 
 
 @xr.register_dataarray_accessor("xradar")
