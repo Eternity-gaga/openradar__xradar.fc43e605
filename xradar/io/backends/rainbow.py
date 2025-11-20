@@ -532,11 +532,23 @@ class RainbowFile(RainbowFileBase):
         return value
 
     def _update_volume_slices(self):
-        if isinstance(self._header["scan"]["slice"], list):
-            slice0 = self._header["scan"]["slice"][0]
-            for i, slice in enumerate(self._header["scan"]["slice"][1:]):
-                newdict = dict(list(slice0.items()) + list(slice.items()))
-                self._header["scan"]["slice"][i + 1] = newdict
+        """Update volume slices information when multiple slices exist.
+    
+        This method is called when the Rainbow file contains multiple slices (elevation angles
+        or azimuth scans). It ensures proper blob information is maintained for each slice.
+        """
+        slices = self._header["scan"]["slice"]
+        if isinstance(slices, list):
+            # Process each slice to maintain blob information
+            for i, slc in enumerate(slices):
+                if not isinstance(slc, dict):
+                    continue
+                # Ensure each slice has proper blob references
+                if "slicedata" in slc and "rayinfo" in slc["slicedata"]:
+                    if not isinstance(slc["slicedata"]["rayinfo"], list):
+                        slc["slicedata"]["rayinfo"] = [slc["slicedata"]["rayinfo"]]
+            # Update the header with processed slices
+            self._header["scan"]["slice"] = slices
 
     def get_blob(self, blobid, slc):
         self._fh.seek(0)
