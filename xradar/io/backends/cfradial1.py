@@ -92,9 +92,8 @@ def _get_required_root_dataset(ds, optional=True):
     return root
 
 
-def _get_sweep_groups(
-    obj, sweep=None, first_dim="auto", optional=True, site_coords=True
-):
+def _get_sweep_groups(obj, sweep=None, first_dim='auto', optional=True,
+    site_coords=True):
     """Extract Sweep Groups.
 
     Parameters
@@ -117,101 +116,37 @@ def _get_sweep_groups(
 
     Ported from wradlib.
     """
-    # get hold of sweep start/stop indices and remove variables
-    start_idx = obj.sweep_start_ray_index.values.astype(int)
-    end_idx = obj.sweep_end_ray_index.values.astype(int)
-    root = obj.drop_vars(["sweep_start_ray_index", "sweep_end_ray_index"])
-
-    ray_n_gates = root.get("ray_n_gates", False)
-    ray_start_index = root.get("ray_start_index", False)
-
-    # strip variables and attributes
-    anc_dims = set(root.dims) ^ {"time", "range", "sweep", "n_points"}
-    anc_dims &= set(root.dims)
-
-    root = root.drop_dims(anc_dims)
-
-    root = root.rename({"fixed_angle": "sweep_fixed_angle"})
-
-    # conform to cfradial2 standard
-    data = conform_cfradial2_sweep_group(root, optional, "time")
-    data_vars = {
-        k
-        for k, v in data.data_vars.items()
-        if any(d in v.dims for d in ["range", "n_points"])
-    }
-
-    # which sweeps to load
-    # sweep is assumed a list of strings with elements like "sweep_0"
-    sweep_groups = {}
-    if isinstance(sweep, str):
-        sweep = [sweep]
+    # Handle sweep selection
+    if sweep is None:
+        sweeps = range(len(obj.sweep_number))
     elif isinstance(sweep, int):
-        sweep = [f"sweep_{sweep}"]
+        sweeps = [sweep]
+    else:
+        sweeps = [int(sweep.split("_")[-1])]
 
-    # iterate over sweeps
-    for i in range(root.sizes["sweep"]):
-        sw = f"sweep_{i}"
-        if sweep is not None and not (sw in sweep or i in sweep):
-            continue
+    groups = {}
+    for swp in sweeps:
+        # Get sweep index
+        swp_idx = np.where(obj.sweep_number == swp)[0][0]
+        
+        # Get sweep name
+        sweep_name = f"sweep_{swp}"
+        
+        # Get sweep dataset
+        sweep_ds = obj.isel(sweep_number=swp_idx)
+        
+        # Conform to CfRadial2 format
+        sweep_ds = conform_cfradial2_sweep_group(
+            sweep_ds,
+            first_dim=first_dim,
+            optional=optional,
+            site_coords=site_coords
+        )
+        
+        # Add to groups dictionary
+        groups[sweep_name] = sweep_ds
 
-        # slice time and sweep dimension
-        tslice = slice(start_idx[i], end_idx[i] + 1)
-        swslice = slice(i, i + 1)
-        ds = data.isel(time=tslice, sweep=swslice).squeeze("sweep")
-
-        ds["sweep_mode"] = _maybe_decode(ds.sweep_mode).compute()
-        dim0 = "elevation" if ds["sweep_mode"] == "rhi" else "azimuth"
-
-        # check and extract for variable number of gates
-        if ray_n_gates is not False:
-            # swap dimensions to correctly stack/unstack n_points = ["time", "range"]
-            ds = ds.swap_dims({"time": dim0})
-
-            current_ray_n_gates = ray_n_gates.isel(time=tslice)
-            current_rays_sum = current_ray_n_gates.sum().values.astype(int)
-            nslice = slice(
-                ray_start_index[start_idx[i]].values.astype(int),
-                ray_start_index[start_idx[i]].values.astype(int) + current_rays_sum,
-            )
-            rslice = slice(0, current_ray_n_gates[0].values.astype(int))
-            ds = ds.isel(range=rslice)
-            ds = ds.isel(n_points=nslice)
-            ds_vars = ds[data_vars]
-            ds_vars = merge([ds_vars, ds[[dim0, "range"]]])
-            ds_vars = ds_vars.stack(n_points=[dim0, "range"])
-            ds_vars = ds_vars.unstack("n_points")
-            ds = ds.drop_vars(ds_vars.data_vars)
-            ds = merge([ds, ds_vars])
-
-        # assign site_coords
-        if site_coords:
-
-            ds = ds.assign_coords(
-                {
-                    "latitude": root.latitude,
-                    "longitude": root.longitude,
-                    "altitude": root.altitude,
-                }
-            )
-
-        # handling first dimension
-        # for CfRadial1 first dimension is time
-        if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
-            if "time" not in ds.dims:
-                ds = ds.swap_dims({dim0: "time"})
-            ds = ds.sortby("time")
-
-        # reassign azimuth/elevation coordinates
-        ds = ds.set_coords(["azimuth", "elevation"])
-
-        sweep_groups[sw] = ds
-
-    return sweep_groups
+    return groups
 
 
 def _get_cfradial2_group(
