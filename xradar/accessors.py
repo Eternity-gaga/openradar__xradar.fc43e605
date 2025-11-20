@@ -44,10 +44,19 @@ def create_function(func):
 
 
 def create_methods(funcs):
-    methods = {}
-    for name, func in funcs.items():
-        methods[name] = create_function(func)
-    return methods
+    """Create methods for an accessor class from a dictionary of functions.
+    
+    Parameters
+    ----------
+    funcs : dict
+        Dictionary of functions to be converted to methods.
+        
+    Returns
+    -------
+    dict
+        Dictionary of methods ready to be added to an accessor class.
+    """
+    return {name: create_function(func) for name, func in funcs.items()}
 
 
 def create_xradar_dataarray_accessor(name, funcs):
