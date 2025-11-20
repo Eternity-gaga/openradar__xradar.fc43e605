@@ -120,7 +120,6 @@ def _get_fixed_dim_and_angle(where):
     angle_keys = ["az_angle", "azangle"]
     angle = None
     for ak in angle_keys:
-        angle = where.get(ak, None)
         if angle is not None:
             break
     if angle is None:
