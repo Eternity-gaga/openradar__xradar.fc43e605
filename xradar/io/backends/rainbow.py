@@ -383,19 +383,23 @@ def get_rb_header(fid):
     object : dict
         Rainbow File Contents
     """
-
-    # load the header lines, i.e. the XML part
-    end_xml_marker = b"<!-- END XML -->"
-    header = b""
-    line = b""
-
-    while not line.startswith(end_xml_marker):
-        header += line[:-1]
-        line = fid.readline()
-        if len(line) == 0:
-            raise OSError("WRADLIB: Rainbow Fileheader Corrupt")
-
-    return xmltodict.parse(header)
+    # Find the start of the XML header
+    start = fid.find(b"<volume")
+    if start == -1:
+        raise ValueError("Not a valid Rainbow5 file - could not find <volume> tag")
+    
+    # Find the end of the XML header
+    end = fid.find(b"</volume>", start)
+    if end == -1:
+        raise ValueError("Not a valid Rainbow5 file - could not find </volume> tag")
+    
+    # Read the header section and decode it
+    header_xml = fid[start:end + len(b"</volume>")].decode('utf-8')
+    
+    # Parse the XML into a dictionary
+    header_dict = xmltodict.parse(header_xml)
+    
+    return header_dict
 
 
 class RainbowFileBase:
