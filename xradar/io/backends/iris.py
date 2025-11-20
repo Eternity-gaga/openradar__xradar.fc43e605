@@ -2716,8 +2716,19 @@ class IrisIngestHeader(IrisHeaderBase):
             pass
 
     def init_header(self, rawdata=False):
+        """Initialize the ingest header.
+
+        Parameters
+        ----------
+        rawdata : bool, optional
+            If True, the data will not be decoded. Default is False.
+        """
+        self._ingest_header = _unpack_dictionary(
+            self.read_from_file(self.len), self.structure, rawdata
+        )
         self._data_types_numbers = self.get_data_types_numbers()
         self.get_task_type_scan_info(rawdata)
+        self._rawdata = rawdata
 
 
 class IrisProductHeader(IrisHeaderBase):
