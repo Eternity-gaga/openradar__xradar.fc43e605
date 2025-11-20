@@ -463,8 +463,22 @@ class MRR2File:
         return self._data
 
     @property
+    @property
     def coordinates(self):
-        return self._coordinates
+        """Return a dictionary containing coordinate data from the MRR2 file.
+    
+        Returns
+        -------
+        dict
+            Dictionary containing coordinate arrays including:
+            - time: array of timestamps
+            - range: array of range values
+            - velocity_bins: array of velocity bins 
+            - azimuth: array of azimuth angles
+            - elevation: array of elevation angles
+            - latitude, longitude, altitude: single values for location
+        """
+        return self._data
 
     @property
     def fixed_angle(self):
