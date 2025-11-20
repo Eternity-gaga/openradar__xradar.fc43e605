@@ -757,16 +757,12 @@ class FurunoBackendEntrypoint(BackendEntrypoint):
             ds = ds.pipe(util.remove_duplicate_rays)
             ds = ds.pipe(util.reindex_angle, **reindex_angle)
             ds = ds.pipe(util.ipol_time, **reindex_angle)
-
-        # handling first dimension
-        dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
         if first_dim == "auto":
             if "time" in ds.dims:
                 ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
         else:
             if "time" not in ds.dims:
-                ds = ds.swap_dims({dim0: "time"})
+                pass
             ds = ds.sortby("time")
 
         # assign geo-coords
