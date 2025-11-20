@@ -133,12 +133,25 @@ def _get_fixed_dim_and_angle(where):
 
 
 def _get_elevation_how(how):
-    startel = how.get("startelA", False)
+    """Get elevation angles from how group attributes.
+    
+    Parameters
+    ----------
+    how : dict
+        Dictionary containing how group attributes.
+        
+    Returns
+    -------
+    elevation_data : ndarray
+        Array of elevation angles in degrees.
+    """
+    startel = how["startelA"]
     stopel = how.get("stopelA", False)
-    if startel is not False and stopel is not False:
-        elevation_data = (startel + stopel) / 2.0
-    else:
-        elevation_data = how["elangles"]
+    if stopel is False:
+        # stopelA missing - create from startelA
+        stopel = np.roll(startel, -1)
+        stopel[-1] = startel[-1]  # Keep last value same as start
+    elevation_data = (startel + stopel) / 2.0
     return elevation_data
 
 
