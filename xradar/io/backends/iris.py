@@ -3382,9 +3382,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         data : array-like
             Numpy array containing data of one ray.
         """
-        ray_pos = 0
-        recnum = self.rh.recnum
-        recoff = self.rh.pos
 
         cmp_msb, cmp_val = self.get_compression_code()
 
@@ -3423,9 +3420,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             #         data[ray_pos : ray_pos + cmp_val] = 0
 
             ray_pos += cmp_val
-
-            # read next compression code
-            cmp_msb, cmp_val = self.get_compression_code()
 
         return recnum, recoff
 
