@@ -3752,6 +3752,11 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 class IrisArrayWrapper(BackendArray):
     """Wraps array of Iris RAW data."""
 
+    def _getitem(self, key):
+        # read the data and put it into dict
+        self.datastore.root.get_moment(self.group, self.name)
+        return self.datastore.ds["sweep_data"][self.name][key]
+
     def __init__(self, datastore, name, var):
         self.datastore = datastore
         self.group = datastore._group
@@ -3784,11 +3789,6 @@ class IrisArrayWrapper(BackendArray):
             self.dtype = np.dtype("int32")
         else:
             self.shape = (nrays, nbins)
-
-    def _getitem(self, key):
-        # read the data and put it into dict
-        self.datastore.root.get_moment(self.group, self.name)
-        return self.datastore.ds["sweep_data"][self.name][key]
 
     def __getitem__(self, key):
         return indexing.explicit_indexing_adapter(
