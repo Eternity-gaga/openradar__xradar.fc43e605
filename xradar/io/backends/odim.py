@@ -301,7 +301,7 @@ class _H5NetCDFMetadata:
     def what(self):
         """Get what-group attributes."""
         if self._what is None:
-            self._what = self.grp["what"].attrs
+            pass
         return self._what
 
     @property
