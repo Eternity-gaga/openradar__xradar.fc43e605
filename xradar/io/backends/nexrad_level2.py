@@ -590,8 +590,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
         moments = sweep["sweep_data"]
         if moment is None:
             moment = moments
-        elif isinstance(moment, str):
-            moment = [moment]
         for name in moment:
             if self.is_compressed:
                 self.init_record(start)
