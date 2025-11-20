@@ -3116,12 +3116,7 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         self.check_product_identifier()
 
     def check_product_identifier(self):
-        if self.product_type in self.product_identifier:
-            return self.product_type
-        else:
-            raise OSError(
-                f"Cannot read {self.product_type} with {self.__class__.__name__} class"
-            )
+        pass
 
     @property
     def rh(self):
