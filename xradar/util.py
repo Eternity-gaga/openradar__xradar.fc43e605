@@ -316,10 +316,6 @@ def extract_angle_parameters(ds):
     if mode == "azimuth_surveillance":
         start_ang = 0
         stop_ang = 360
-    elif mode == "rhi":
-        # start/stop angle, round to nearest multiple of angle_res
-        start_ang = int(np.round(min_angle / angle_res) * angle_res)
-        stop_ang = int(np.round(max_angle / angle_res) * angle_res)
 
     start_ang, stop_ang = (start_ang, stop_ang)[::direction]
     angle_dict.update(start_angle=start_ang, stop_angle=stop_ang)
