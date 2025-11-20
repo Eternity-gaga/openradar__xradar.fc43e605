@@ -557,7 +557,29 @@ class MRR2DataStore(AbstractDataStore):
         )
 
     def get_attrs(self):
-        return FrozenDict()
+        """Return global attributes for the MRR2 dataset.
+    
+        Returns
+        -------
+        FrozenDict
+            Dictionary containing global attributes including file type, device info,
+            bandwidth, sampling rate, calibration constant, and other metadata.
+        """
+        attrs = {
+            "file_type": self.ds.filetype,
+            "device_version": self.ds.device_version,
+            "device_serial_number": self.ds.device_serial_number,
+            "bandwidth": self.ds.bandwidth,
+            "sampling_rate": self.ds.sampling_rate,
+            "calibration_constant": self.ds.calibration_constant[0],
+            "nyquist_velocity": self.ds.nyquist_velocity,
+            "number_of_gates": self.ds.n_gates,
+        }
+    
+        if self.ds.filetype in ["PRO", "AVE"]:
+            attrs["altitude"] = float(self.ds.data["altitude"])
+    
+        return FrozenDict(attrs)
 
 
 class MRRBackendEntrypoint(BackendEntrypoint):
