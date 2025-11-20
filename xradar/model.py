@@ -640,10 +640,10 @@ def get_range_attrs(rng=None):
         diff = np.diff(rng)
         unique = np.unique(diff)
         if len(unique) == 1:
+            spacing = "false"
+        else:
             spacing = "true"
             range_attrs["meters_between_gates"] = diff[0]
-        else:
-            spacing = "false"
         range_attrs["spacing_is_constant"] = spacing
         range_attrs["meters_to_center_of_first_gate"] = rng[0]
 
