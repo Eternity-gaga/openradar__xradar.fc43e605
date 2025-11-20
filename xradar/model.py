@@ -999,23 +999,42 @@ def create_sweep_dataset(**kwargs):
 
 
 def determine_cfradial2_sweep_variables(obj, optional, dim0):
-    # "calculate" variables to keep
-    keep_vars = set()
-    # mandatory coordinates
-    keep_vars |= sweep_coordinate_vars
-    # required metadata
-    keep_vars |= required_sweep_metadata_vars
-    # all moment fields
-    # todo: strip off non-conforming
-    # this also handles cfradial1 n_points layout
-    keep_vars |= {
-        k
-        for k, v in obj.data_vars.items()
-        if any(d in v.dims for d in ["range", "n_points"])
-    }
-    # optional variables
+    """Determine which variables to keep in a CfRadial2 sweep group.
+    
+    Parameters
+    ----------
+    obj : xarray.Dataset
+        The input dataset containing sweep data
+    optional : bool
+        Whether to include optional variables
+    dim0 : str
+        The primary dimension name (typically 'time', 'azimuth', or 'elevation')
+        
+    Returns
+    -------
+    set
+        Set of variable names to keep in the sweep group
+    """
+    # Start with required coordinate and metadata variables
+    keep_vars = sweep_coordinate_vars | required_sweep_metadata_vars
+    
+    # Add optional variables if requested
     if optional:
-        keep_vars |= {k for k, v in obj.data_vars.items() if dim0 in v.dims}
+        keep_vars |= optional_sweep_metadata_vars
+    
+    # Add standard moment variables that exist in the dataset
+    keep_vars |= (sweep_dataset_vars & set(obj.data_vars))
+    
+    # Add non-standard moment variables that exist in the dataset
+    keep_vars |= (non_standard_sweep_dataset_vars & set(obj.data_vars))
+    
+    # Add the primary dimension if it's not already included
+    if dim0 not in keep_vars and dim0 in obj.dims:
+        keep_vars.add(dim0)
+    
+    # Make sure we keep all coordinate variables
+    keep_vars |= set(obj.coords)
+    
     return keep_vars
 
 
