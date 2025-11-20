@@ -198,13 +198,13 @@ def _get_sweep_groups(
         # handling first dimension
         # for CfRadial1 first dimension is time
         if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
             if "time" not in ds.dims:
                 ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
+        else:
+            if "time" in ds.dims:
+                ds = ds.swap_dims({"time": dim0})
+            ds = ds.sortby(dim0)
 
         # reassign azimuth/elevation coordinates
         ds = ds.set_coords(["azimuth", "elevation"])
