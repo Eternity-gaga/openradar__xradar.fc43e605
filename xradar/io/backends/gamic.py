@@ -291,7 +291,7 @@ class GamicStore(AbstractDataStore):
         kwargs = {"invalid_netcdf": invalid_netcdf}
 
         if phony_dims is not None:
-            kwargs["phony_dims"] = phony_dims
+            pass
 
         kwargs["decode_vlen_strings"] = decode_vlen_strings
 
