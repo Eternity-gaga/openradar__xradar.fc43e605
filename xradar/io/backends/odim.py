@@ -771,36 +771,19 @@ class OdimBackendEntrypoint(BackendEntrypoint):
     kwargs : dict
         Additional kwargs are fed to :py:func:`xarray.open_dataset`.
     """
+    description = 'Open ODIM_H5 (.h5, .hdf5) using h5netcdf in Xarray'
+    url = 'https://xradar.rtfd.io/en/latest/io.html#odim-h5'
 
-    description = "Open ODIM_H5 (.h5, .hdf5) using h5netcdf in Xarray"
-    url = "https://xradar.rtfd.io/en/latest/io.html#odim-h5"
-
-    def open_dataset(
-        self,
-        filename_or_obj,
-        *,
-        mask_and_scale=True,
-        decode_times=True,
-        concat_characters=True,
-        decode_coords=True,
-        drop_variables=None,
-        use_cftime=None,
-        decode_timedelta=None,
-        format=None,
-        group="sweep_0",
-        invalid_netcdf=None,
-        phony_dims="access",
-        decode_vlen_strings=True,
-        first_dim="auto",
-        reindex_angle=False,
-        fix_second_angle=False,
-        site_coords=True,
-    ):
-        if isinstance(filename_or_obj, io.IOBase):
-            filename_or_obj.seek(0)
-
+    def open_dataset(self, filename_or_obj, *, mask_and_scale=True,
+        decode_times=True, concat_characters=True, decode_coords=True,
+        drop_variables=None, use_cftime=None, decode_timedelta=None, format
+        =None, group='sweep_0', invalid_netcdf=None, phony_dims='access',
+        decode_vlen_strings=True, first_dim='auto', reindex_angle=False,
+        fix_second_angle=False, site_coords=True):
+        
         store = OdimStore.open(
             filename_or_obj,
+            mode="r",
             format=format,
             group=group,
             invalid_netcdf=invalid_netcdf,
@@ -808,56 +791,21 @@ class OdimBackendEntrypoint(BackendEntrypoint):
             decode_vlen_strings=decode_vlen_strings,
         )
 
-        store_entrypoint = StoreBackendEntrypoint()
+        ds = xr.Dataset(store.get_variables(), attrs=store.get_attrs())
 
-        ds = store_entrypoint.open_dataset(
-            store,
-            mask_and_scale=mask_and_scale,
-            decode_times=decode_times,
-            concat_characters=concat_characters,
-            decode_coords=decode_coords,
-            drop_variables=drop_variables,
-            use_cftime=use_cftime,
-            decode_timedelta=decode_timedelta,
-        )
+        if fix_second_angle:
+            ds = _fix_angle(ds)
 
-        # reassign azimuth/elevation/time coordinates
-        ds = ds.assign_coords({"azimuth": ds.azimuth})
-        ds = ds.assign_coords({"elevation": ds.elevation})
-        ds = ds.assign_coords({"time": ds.time})
+        if decode_coords and reindex_angle:
+            if isinstance(reindex_angle, dict):
+                ds = ds.pipe(util.reindex_angle, **reindex_angle)
+            else:
+                ds = ds.pipe(util.reindex_angle)
 
-        ds.encoding["engine"] = "odim"
-
-        # handle duplicates and reindex
-        if decode_coords and reindex_angle is not False:
-            ds = ds.pipe(util.remove_duplicate_rays)
-            ds = ds.pipe(util.reindex_angle, **reindex_angle)
-            ds = ds.pipe(util.ipol_time, **reindex_angle)
-
-        # handling first dimension
-        dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
-        if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
-            if "time" not in ds.dims:
-                ds = ds.swap_dims({dim0: "time"})
-            ds = ds.sortby("time")
-
-        # fix second angle
-        if fix_second_angle and first_dim == "auto":
-            dim1 = {"azimuth": "elevation", "elevation": "azimuth"}[dim0]
-            ds = ds.assign_coords({dim1: ds[dim1].pipe(_fix_angle)})
-
-        # assign geo-coords
-        ds = ds.assign_coords(
-            {
-                "latitude": ds.latitude,
-                "longitude": ds.longitude,
-                "altitude": ds.altitude,
-            }
-        )
+        if not site_coords:
+            for var in ["latitude", "longitude", "altitude"]:
+                if var in ds:
+                    ds = ds.drop_vars(var)
 
         return ds
 
