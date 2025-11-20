@@ -679,20 +679,6 @@ class RainbowStore(AbstractDataStore):
 
         if dim == "azimuth":
             startaz = Variable((dim,), startangle, get_azimuth_attrs(), encoding)
-            if stop:
-                stop_idx = ray.index(stop)
-                stopangle = indexing.LazilyOuterIndexedArray(
-                    RainbowArrayWrapper(self, stop_idx, stop)
-                )
-                stopaz = Variable((dim,), stopangle, get_azimuth_attrs(), encoding)
-                zero_index = np.where(startaz - stopaz > 5)
-                stopazv = stopaz.values
-                stopazv[zero_index[0]] += 360
-                azimuth = (startaz + stopazv) / 2.0
-                azimuth[azimuth >= 360] -= 360
-            else:
-                azimuth = startaz + step / 2.0
-                azimuth[azimuth < 0] += 360
 
             elevation = np.ones_like(azimuth) * float(var["posangle"])
         else:
