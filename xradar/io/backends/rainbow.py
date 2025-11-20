@@ -408,54 +408,14 @@ class RainbowFileBase:
 class RainbowFile(RainbowFileBase):
     """RainbowFile class"""
 
-    def __init__(self, filename, **kwargs):
-        self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
-
-        self._fp = None
-        self._filename = filename
-        if isinstance(filename, str):
-            self._fp = open(filename, "rb")
-            import mmap
-
-            self._fh = mmap.mmap(self._fp.fileno(), 0, access=mmap.ACCESS_READ)
-        else:
-            raise TypeError(
-                "Rainbow5 reader currently doesn't support file-like objects"
-            )
-        self._data = None
-        super().__init__(**kwargs)
-        # read rainbow header
-        self._header = get_rb_header(self._fh)["volume"]
-        self._coordinates = None
-        slices = self._header["scan"]["slice"]
-        if not isinstance(slices, list):
-            slices = [slices]
-        else:
-            self._update_volume_slices()
-        self._blobs = [list(find_key("@blobid", slc)) for slc in slices]
-        if self._loaddata:
-            for i, slc in enumerate(self._blobs):
-                for blob in slc:
-                    blobid = get_rb_data_attribute(blob, "blobid")
-                    self.get_blob(blobid, i)
-
     def close(self):
         if self._fp is not None:
             self._fp.close()
 
     __del__ = close
 
-    def __enter__(self):
-        return self
-
     def __exit__(self, type, value, traceback):
         self.close()
-
-    @property
-    def filename(self):
-        return self._filename
 
     @property
     def version(self):
