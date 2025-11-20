@@ -458,11 +458,7 @@ class NEXRADLevel2File(NEXRADRecordFile):
     def msg_31_data_header(self):
         """Retrieve MSG31 data header."""
         if self._msg_31_data_header is None:
-            (
-                self._data_header,
-                self._msg_31_header,
-                self._msg_31_data_header,
-            ) = self.get_data_header()
+            pass
         return self._msg_31_data_header
 
     @property
