@@ -405,7 +405,7 @@ class RainbowFileBase:
         super().__init__()
 
 
-class RainbowFile(RainbowFileBase):
+class RainbowFile():
     """RainbowFile class"""
 
     def __init__(self, filename, **kwargs):
