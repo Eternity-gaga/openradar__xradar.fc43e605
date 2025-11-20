@@ -3627,8 +3627,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             decoded data
 
         """
-        if self._rawdata:
-            return data
         kw = {}
         if prod["func"]:
             try:
@@ -3644,22 +3642,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 data = data.view(dtype).reshape(rays, -1)[:, :bins]
             except ValueError:
                 data = data.view(dtype)
-            if prod["func"] in [decode_vel, decode_width, decode_kdp]:
-                wavelength = self.product_hdr["product_end"]["wavelength"]
-                if prod["func"] == decode_kdp:
-                    kw.update({"wavelength": wavelength / 100})
-                    return prod["func"](data, **kw)
-
-                prf = self.product_hdr["product_end"]["prf"]
-                nyquist = wavelength * prf / (10000.0 * 4.0)
-                if prod["func"] == decode_vel:
-                    nyquist *= (
-                        self.ingest_header["task_configuration"]["task_dsp_info"][
-                            "multi_prf_mode_flag"
-                        ]
-                        + 1
-                    )
-                kw.update({"nyquist": nyquist})
 
             return prod["func"](data, **kw)
         else:
