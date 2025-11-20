@@ -239,26 +239,6 @@ def _get_cfradial2_group(
     sweep : xarray.Dataset
         CfRadial2 group.
     """
-    if sweep in ["/", "root"]:
-        return _get_required_root_dataset(ds, optional=optional)
-    elif sweep in ["radar_calibration", "calib", "r_calib"]:
-        return _get_radar_calibration(ds)
-    elif sweep in ["radar_parameters"]:
-        return _get_subgroup(ds, radar_parameters_subgroup)
-    elif sweep in ["georeferencing_correction"]:
-        return _get_subgroup(ds, georeferencing_correction_subgroup)
-    elif "sweep" in sweep:
-        return list(
-            _get_sweep_groups(
-                ds,
-                sweep,
-                first_dim=first_dim,
-                optional=optional,
-                site_coords=site_coords,
-            ).values()
-        )[0]
-    else:
-        return None
 
 
 def _get_subgroup(ds, subdict):
