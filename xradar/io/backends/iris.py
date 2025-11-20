@@ -3827,9 +3827,23 @@ class IrisStore(AbstractDataStore):
             return root
 
     def _acquire(self, needs_lock=True):
+        """Acquire the data store context with optional locking.
+    
+        Parameters
+        ----------
+        needs_lock : bool, optional
+            If True, acquires lock before accessing data. Default is True.
+        
+        Returns
+        -------
+        dict
+            The data dictionary from the root object.
+        """
         with self._manager.acquire_context(needs_lock) as root:
-            ds = root.data[self._group]
-        return ds
+            data = root.data[self._group]
+            if self._need_time_recalc:
+                pass  # TODO: implement time recalculation if needed
+            return data
 
     @property
     def ds(self):
