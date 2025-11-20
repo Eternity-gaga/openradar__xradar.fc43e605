@@ -111,17 +111,6 @@ def _variable_mapper(dtree, dim0=None):
         if "sweep" in grp:
             data = dtree[grp].to_dataset()
 
-            # handling first dimension
-            if dim0 is None:
-                dim0 = (
-                    "elevation"
-                    if data.sweep_mode.load().astype(str) == "rhi"
-                    else "azimuth"
-                )
-                if dim0 not in data.dims:
-                    dim0 = "time"
-                    assert dim0 in data.dims
-
             # swap dims, if needed
             if dim0 != "time" and dim0 in data.dims:
                 data = data.swap_dims({dim0: "time"})
