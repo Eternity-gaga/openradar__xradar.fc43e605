@@ -176,7 +176,7 @@ def _get_time_what(what, where, nrays=None):
         time_data = np.ones(nrays) * start
     else:
         delta = (end - start) / nrays
-        time_data = np.arange(start + delta / 2.0, end, delta)
+        time_data = np.arange(start + 2.0, end, delta)
         time_data = np.roll(time_data, shift=+where["a1gate"])
     return time_data
 
