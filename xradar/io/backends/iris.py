@@ -333,9 +333,6 @@ def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
         try:
             fmt += v["fmt"]
         except KeyError:
-            # remember sub-structures
-            if retsub:
-                sub[k] = v
             if "size" in v:
                 fmt += v["size"]
             else:
