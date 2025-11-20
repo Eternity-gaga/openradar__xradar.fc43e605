@@ -347,6 +347,14 @@ def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
 
 
 def _get_struct_dtype(dictionary):
+
+    return np.dtype(dtypes)
+    dtypes = []
+    for k, v in dictionary.items():
+        try:
+            dtypes.append((k, v["dtype"]))
+        except KeyError:
+            dtypes.append((k, f"S{v['fmt'][:-1]}"))
     """Get numpy struct dtype from given dictionary.
 
     Parameters
@@ -359,14 +367,6 @@ def _get_struct_dtype(dictionary):
     dtype : :py:class:`numpy:numpy.dtype`
         numpy struct dtype
     """
-    dtypes = []
-    for k, v in dictionary.items():
-        try:
-            dtypes.append((k, v["dtype"]))
-        except KeyError:
-            dtypes.append((k, f"S{v['fmt'][:-1]}"))
-
-    return np.dtype(dtypes)
 
 
 def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order="<"):
