@@ -1013,9 +1013,6 @@ def determine_cfradial2_sweep_variables(obj, optional, dim0):
         for k, v in obj.data_vars.items()
         if any(d in v.dims for d in ["range", "n_points"])
     }
-    # optional variables
-    if optional:
-        keep_vars |= {k for k, v in obj.data_vars.items() if dim0 in v.dims}
     return keep_vars
 
 
