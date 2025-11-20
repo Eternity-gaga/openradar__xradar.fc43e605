@@ -211,8 +211,7 @@ class NEXRADFile:
         return size > 0
 
     def close(self):
-        if self._fp is not None:
-            self._fp.close()
+        pass
 
     __del__ = close
 
