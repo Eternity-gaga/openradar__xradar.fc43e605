@@ -531,9 +531,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
             rec += 1
             filepos = self.filepos
             message_header = self.get_message_header()
-            # do not read zero blocks of data
-            if (mtype := message_header["type"]) == 0:
-                continue
             # stop if first non meta header is found
             if mtype not in [2, 3, 5, 13, 15, 18, 32]:
                 break
