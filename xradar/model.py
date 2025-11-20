@@ -753,8 +753,10 @@ def get_range_dataarray(rng, nbins=None):
         Range DataArray.
     """
     if np.isscalar(rng):
-        res2 = rng / 2.0
-        rng = np.arange(res2, rng * nbins, rng)
+        if nbins is None:
+            raise ValueError("nbins must be specified when rng is a resolution value")
+        rng = np.arange(rng, rng * nbins, rng)
+    
     rng_da = DataArray(data=rng, dims=["range"])
     rng_da.attrs.update(get_range_attrs(rng))
     rng_da.name = "range"
