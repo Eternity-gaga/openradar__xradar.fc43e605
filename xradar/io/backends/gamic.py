@@ -244,7 +244,7 @@ class _GamicH5NetCDFMetadata(_H5NetCDFMetadata):
         return int(self._group.split("/")[0][4:])
 
 
-class GamicStore(AbstractDataStore):
+class GamicStore():
     """Store for reading ODIM dataset groups via h5netcdf."""
 
     def __init__(self, manager, group=None, lock=False):
