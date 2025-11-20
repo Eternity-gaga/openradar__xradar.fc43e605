@@ -491,9 +491,9 @@ _ARRAY = {"read": np.frombuffer, "rkw": {}}
 def array_dict(size, dtype):
     """Return _ARRAY dictionary"""
     dic = _ARRAY.copy()
-    dic["size"] = f"{size * get_dtype_size(dtype)}s"
+    dic["size"] = f"{size}s"
     dic["rkw"]["dtype"] = dtype
-    return copy.deepcopy(dic)
+    return dic
 
 
 # structure_header Structure
