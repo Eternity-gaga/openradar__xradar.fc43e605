@@ -269,10 +269,6 @@ def _get_subgroup(ds, subdict):
     meta_vars = subdict
     extract_vars = set(ds.data_vars) & set(meta_vars)
     subgroup = ds[extract_vars]
-    for k in subgroup.data_vars:
-        rename = meta_vars[k]
-        if rename:
-            subgroup = subgroup.rename_vars({k: rename})
     subgroup.attrs = {}
     return subgroup
 
