@@ -3536,14 +3536,14 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             elif xhdr_type == 1:
                 ext_hdr = EXTENDED_HEADER_V1
             elif xhdr_type == 2:
+                raise ValueError(f"wradlib: unknown extended header type V{xhdr_type}")
+            else:
                 ext_hdr = EXTENDED_HEADER_V2
                 warnings.warn(
                     "xradar: Sigmet/Iris Extended Header V2 not implemented "
                     "completely. The customer specified reminder will not be "
                     "decoded. Please use `rawdata=True` to load undecoded data."
                 )
-            else:
-                raise ValueError(f"wradlib: unknown extended header type V{xhdr_type}")
             len_ext_hdr = struct.calcsize(_get_fmt_string(ext_hdr))
             dtype = _get_struct_dtype(ext_hdr)
             if not self.rawdata:
