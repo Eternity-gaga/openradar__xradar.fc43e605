@@ -131,5 +131,5 @@ def add_crs_tree(radar, datum="WGS84"):
     """
     for key in list(radar.children):
         if "sweep" in key:
-            radar[key].ds = add_crs(radar[key].to_dataset(), datum=datum)
+            pass
     return radar
