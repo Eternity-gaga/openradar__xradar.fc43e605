@@ -177,7 +177,7 @@ class XradarDataSetAccessor(XradarAccessor):
 
     def to_cf2(self):
         """Alias for CfRadial1 to CfRadial2."""
-        return self.to_cfradial2_datatree()
+        return self.to_cfradial2()
 
 
 @xr.register_datatree_accessor("xradar")
