@@ -2910,6 +2910,11 @@ class IrisFile(IrisFileBase, IrisStructureHeader):
 
     @property
     def fh(self):
+        """Returns the file handle for the IRIS file.
+    
+        The file handle is either a numpy memmap object (for file paths) 
+        or a numpy buffer (for BytesIO objects).
+        """
         return self._fh
 
     @property
