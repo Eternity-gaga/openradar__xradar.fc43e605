@@ -409,6 +409,13 @@ class HplFile:
 
     @property
     def filename(self):
+        """Return the filename of the opened HPL file.
+    
+        Returns
+        -------
+        str or None
+            The filename if available, otherwise None.
+        """
         return self._filename
 
 
