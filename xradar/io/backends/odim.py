@@ -557,11 +557,11 @@ def _get_h5netcdf_encoding(self, var):
     if vlen_dtype is str:
         encoding["dtype"] = str
     # todo: this might be removed, since xarray is capable from version 2023.X.Y
-    elif vlen_dtype is not None:  # pragma: no cover
+    elif vlen_dtype is not None:
+        encoding["dtype"] = var.dtype
+    else:  # pragma: no cover
         # xarray doesn't support writing arbitrary vlen dtypes yet.
         pass
-    else:
-        encoding["dtype"] = var.dtype
     return encoding
 
 
