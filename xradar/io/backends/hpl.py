@@ -222,11 +222,10 @@ def _hpl2dict(file_buf):
             + 1 : header_n
             + (ri * gates_n)
             + gates_n
-            + ri
             + 1
         ]
         header_temp = np.asarray(
-            lines[header_n + (ri * gates_n) + ri].split(), dtype=float
+            lines[header_n + ri].split(), dtype=float
         )
         data_temp["decimal_time"][ri] = header_temp[0]
         data_temp["azimuth"][ri] = header_temp[1]
