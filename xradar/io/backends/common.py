@@ -236,8 +236,6 @@ def _get_required_root_dataset(ls_ds, optional=True):
     # by checking in all nodes
     data_var = {x for xs in [sweep.variables.keys() for sweep in ls_ds] for x in xs}
     remove_root = set(data_var) ^ set(required_root_vars)
-    if optional:
-        remove_root ^= set(optional_root_vars)
     remove_root ^= {"sweep_number", "fixed_angle"}
     remove_root &= data_var
     # ignore errors for variables which exist in one sweep but not the other
