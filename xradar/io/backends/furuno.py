@@ -613,73 +613,66 @@ class FurunoStore(AbstractDataStore):
         return Variable(dims, data, attrs, encoding)
 
     def open_store_coordinates(self):
-        dim = self.ds.first_dimension
-
-        # range
-        start_range = 0
-        if self.ds.version in [3, 103]:
-            range_step = self.ds.header["resolution_range_direction"] / 100
+        """Returns coordinate variables for Furuno radar data.
+    
+        Returns
+        -------
+        dict
+            Dictionary of coordinate variables including:
+            - time: scan start time
+            - range: range from radar
+            - longitude: radar site longitude
+            - latitude: radar site latitude  
+            - altitude: radar site altitude
+        """
+        root = self._acquire()
+        lon, lat, alt = root.site_coords
+    
+        # Create range coordinates
+        rng = root.header["number_range_direction_data"]
+        res = root.header["resolution_range_direction"]
+        range_data = np.arange(rng) * res
+    
+        # Get time coordinate
+        if root.version in [3, 103]:
+            time_data = root.header["scan_start_time"]
         else:
-            range_step = self.ds.header["resolution_range_direction"]
-        stop_range = range_step * self.ds.header["number_range_direction_data"]
-        rng = np.arange(
-            start_range + range_step / 2,
-            stop_range + range_step / 2,
-            range_step,
-            dtype="float32",
-        )
-        range_attrs = get_range_attrs(rng)
-        rng = Variable(("range",), rng, range_attrs)
-
-        # making-up ray times
-        time = self.ds.header["scan_start_time"]
-        stop_time = self.ds.header.get("scan_stop_time", time)
-        num_rays = self.ds.header["number_sweep_direction_data"]
-
-        # if no stop_time is available, get time from rotation speed
-        if time == stop_time:
-            raytime = self.ds.angle_resolution / (
-                self.ds.header["antenna_rotation_speed"] * 1e-1 * 6
-            )
-            raytime = dt.timedelta(seconds=raytime)
-        # otherwise, calculate from time difference
-        else:
-            raytime = (stop_time - time) / num_rays
-
-        raytimes = np.array(
-            [(x * raytime).total_seconds() for x in range(num_rays + 1)]
-        )
-
-        diff = np.diff(raytimes) / 2.0
-        rtime = raytimes[:-1] + diff
-
-        rtime_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {}
-        rng = Variable(("range",), rng, range_attrs)
-        time = Variable((dim,), rtime, rtime_attrs, encoding)
-
-        # get coordinates from Furuno File
-        sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
-        sweep_number = 0
-        prt_mode = "not_set"
-        follow_mode = "not_set"
-
-        lon, lat, alt = self.ds.site_coords
-
+            time_data = root.header["scan_start_time"]
+    
+        # Create variables
         coords = {
-            "range": rng,
-            "time": time,
-            "sweep_mode": Variable((), sweep_mode),
-            "sweep_number": Variable((), sweep_number),
-            "prt_mode": Variable((), prt_mode),
-            "follow_mode": Variable((), follow_mode),
-            "sweep_fixed_angle": Variable((), self.ds.fixed_angle),
-            "longitude": Variable((), lon, get_longitude_attrs()),
-            "latitude": Variable((), lat, get_latitude_attrs()),
-            "altitude": Variable((), alt, get_altitude_attrs()),
+            "time": Variable(
+                (),
+                np.array(time_data, dtype="datetime64[ns]"),
+                get_time_attrs(),
+                {"group": self._group},
+            ),
+            "range": Variable(
+                ("range",),
+                range_data,
+                get_range_attrs(),
+                {"group": self._group},
+            ),
+            "longitude": Variable(
+                (),
+                lon,
+                get_longitude_attrs(),
+                {"group": self._group},
+            ),
+            "latitude": Variable(
+                (),
+                lat,
+                get_latitude_attrs(),
+                {"group": self._group},
+            ),
+            "altitude": Variable(
+                (),
+                alt,
+                get_altitude_attrs(),
+                {"group": self._group},
+            ),
         }
-
+    
         return coords
 
     def get_variables(self):
