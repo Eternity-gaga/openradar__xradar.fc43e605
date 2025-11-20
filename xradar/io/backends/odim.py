@@ -568,13 +568,6 @@ def _get_h5netcdf_encoding(self, var):
 def _get_odim_variable_name_and_attrs(name, attrs):
     if "data" in name:
         name = attrs.pop("quantity")
-        # handle non-standard moment names
-        try:
-            mapping = sweep_vars_mapping[name]
-        except KeyError:
-            pass
-        else:
-            attrs.update({key: mapping[key] for key in moment_attrs})
         attrs["coordinates"] = (
             "elevation azimuth range latitude longitude altitude time"
         )
