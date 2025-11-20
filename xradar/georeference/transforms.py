@@ -83,8 +83,6 @@ def antenna_to_cartesian(
     .. [1] Doviak and Zrnić, Doppler Radar and Weather Observations, Second
         Edition, 1993, p. 21.
     """
-    if effective_radius_fraction is None:
-        effective_radius_fraction = 4.0 / 3.0
     # Convert the elevation angle from degrees to radians
     theta_e = np.deg2rad(elevations)
     theta_a = np.deg2rad(azimuths)  # azimuth angle in radians.
