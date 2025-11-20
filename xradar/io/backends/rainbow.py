@@ -591,7 +591,7 @@ class RainbowArrayWrapper(BackendArray):
         )
 
 
-class RainbowStore(AbstractDataStore):
+class RainbowStore():
     """Store for reading RAINBOW5 sweeps via wradlib."""
 
     def __init__(self, manager, group=None):
