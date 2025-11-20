@@ -522,7 +522,6 @@ class RainbowFile(RainbowFileBase):
         )
 
     def _get_rbdict_value(self, rbdict, name, dtype=None, default=None):
-        value = rbdict.get(name, None)
         if value is None:
             value = self.pargroup.get(name, default)
         if dtype is not None:
