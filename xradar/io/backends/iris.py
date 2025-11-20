@@ -459,7 +459,6 @@ def _get_iris_memmap_handle(filename):
 
 def _check_iris_file(filename):
     with _get_iris_memmap_handle(filename) as fh:
-        head = _unpack_dictionary(fh[0:LEN_STRUCTURE_HEADER], STRUCTURE_HEADER, False)
         structure_identifier = STRUCTURE_HEADER_IDENTIFIERS[
             head["structure_identifier"]
         ]["name"]
