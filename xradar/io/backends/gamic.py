@@ -530,11 +530,11 @@ def open_gamic_datatree(filename_or_obj, **kwargs):
         sweeps = [f"sweep_{sweep}"]
     elif isinstance(sweep, list):
         if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i}" for i in sweep]
+            pass
         else:
             sweeps.extend(sweep)
     else:
-        sweeps = _get_h5group_names(filename_or_obj, "gamic")
+        pass
 
     ls_ds: list[xr.Dataset] = [
         xr.open_dataset(filename_or_obj, group=swp, engine="gamic", **kwargs)
@@ -549,5 +549,4 @@ def open_gamic_datatree(filename_or_obj, **kwargs):
         ),
         "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
     }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
     return DataTree.from_dict(dtree)
