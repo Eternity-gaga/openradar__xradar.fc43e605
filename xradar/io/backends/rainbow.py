@@ -781,13 +781,19 @@ class RainbowStore(AbstractDataStore):
         return coords
 
     def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **self.open_store_variable(self.ds),
-                **self.open_store_coordinates(self.ds),
-            }.items()
-        )
+        """Get all variables from the Rainbow5 data file.
+
+        Returns
+        -------
+        dict
+            Dictionary of variable names and corresponding Variable objects.
+        """
+        variables = {}
+        # Get the raw data variables
+        variables.update(self.open_store_variable(self.ds))
+        # Get the coordinate variables
+        variables.update(self.open_store_coordinates(self.ds))
+        return variables
 
     def get_attrs(self):
         return FrozenDict()
