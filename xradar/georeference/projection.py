@@ -87,7 +87,7 @@ def get_crs(ds, datum="WGS84"):
     return proj_crs
 
 
-def add_crs(ds, crs=None, datum="WGS84"):
+def add_crs(ds, crs=None, datum='WGS84'):
     """Add ``crs_wkt`` coordinate derived from :py:class:`pyproj.crs.CoordinateSystem`.
 
     Parameters
@@ -103,13 +103,23 @@ def add_crs(ds, crs=None, datum="WGS84"):
     ds : xarray.Dataset
         Dataset including ``crs_wkt`` coordinate.
     """
-    crs_wkt = Variable((), 0)
     if crs is None:
-        proj_crs = get_crs(ds, datum=datum)
-    else:
-        proj_crs = crs
-    crs_wkt.attrs.update(proj_crs.to_cf())
-    ds = ds.assign_coords(crs_wkt=crs_wkt)
+        crs = pyproj.CRS(
+            proj="aeqd",
+            datum=datum,
+            lon_0=ds.longitude.values,
+            lat_0=ds.latitude.values,
+        )
+    
+    # Create CF-compliant attributes from the CRS
+    crs_attrs = crs.to_cf()
+    
+    # Create a variable with these attributes
+    crs_var = Variable((), 0, attrs=crs_attrs)
+    
+    # Add to dataset
+    ds["crs_wkt"] = crs_var
+    
     return ds
 
 

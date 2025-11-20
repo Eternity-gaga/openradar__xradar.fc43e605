@@ -192,9 +192,7 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+        pass
 
 
 class DataMetArrayWrapper(BackendArray):
@@ -273,12 +271,6 @@ class DataMetStore(AbstractDataStore):
         scale_factor = float(mom_metadata.get("slope") or 1.0)
         maxval = mom_metadata.get("maxval", None)
 
-        if maxval is not None:
-            maxval = float(maxval)
-            top = 255
-            bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
-
         mname = datamet_mapping.get(mom, mom)
         mapping = sweep_vars_mapping.get(mname, {})
         attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
@@ -291,7 +283,6 @@ class DataMetStore(AbstractDataStore):
         return {mname: Variable((dim, "range"), data, attrs, encoding)}
 
     def open_store_coordinates(self, mom):
-        scan_mdata = self.root.scan_metadata
         mom_mdata = self.root.get_mom_metadata(mom, self._group)
         dim = self.root.first_dimension
 
@@ -299,16 +290,9 @@ class DataMetStore(AbstractDataStore):
         lat = scan_mdata["orig_lat"]
         lon = scan_mdata["orig_lon"]
         alt = scan_mdata["orig_alt"]
-
-        rng = (
-            mom_mdata["Rangeoff"]
-            + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
-        )
         azimuth = (
             mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
         )
-        # Unravel azimuth
-        azimuth[azimuth > 360] -= 360
         elevation = mom_mdata["Eloff"] + np.arange(mom_mdata["nlines"]) * 0
 
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
@@ -330,11 +314,8 @@ class DataMetStore(AbstractDataStore):
         time = datetime.strptime(timestr, "%Y-%m-%d-%H%M")
 
         time_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {"group": self._group}
         rng = Variable(("range",), rng, get_range_attrs())
         azimuth = Variable((dim,), azimuth, get_azimuth_attrs(), encoding)
-        elevation = Variable((dim,), elevation, get_elevation_attrs(), encoding)
         time = Variable((dim,), rtime, time_attrs, encoding)
 
         coords = {
