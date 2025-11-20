@@ -661,36 +661,36 @@ def open_metek_datatree(filename_or_obj, **kwargs):
     dtree: xarray.DataTree
         DataTree
     """
-    # handle kwargs, extract first_dim
-    backend_kwargs = kwargs.pop("backend_kwargs", {})
-    optional = backend_kwargs.pop("optional", True)
-    sweep = kwargs.pop("sweep", None)
-    sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
-
-    if isinstance(sweep, str):
-        sweeps = [sweep]
-    elif isinstance(sweep, int):
-        sweeps = [f"sweep_{sweep}"]
-    elif isinstance(sweep, list):
-        if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i + 1}" for i in sweep]
-        else:
-            sweeps.extend(sweep)
-    else:
-        sweeps = ["sweep_0"]
-
-    ls_ds: list[xr.Dataset] = [
-        xr.open_dataset(filename_or_obj, group=swp, engine="metek", **kwargs)
-        for swp in sweeps
-    ].copy()
-    dtree: dict = {
-        "/": _get_required_root_dataset(ls_ds, optional=optional),
-        "/radar_parameters": _get_subgroup(ls_ds, radar_parameters_subgroup),
-        "/georeferencing_correction": _get_subgroup(
-            ls_ds, georeferencing_correction_subgroup
-        ),
-        "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
-    }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
-    return DataTree.from_dict(dtree)
+    # Get backend entrypoint
+    backend = MRRBackendEntrypoint()
+    
+    # Open the dataset using the backend
+    ds = backend.open_dataset(filename_or_obj, **kwargs)
+    
+    # Get required root dataset variables and attributes
+    root_ds = _get_required_root_dataset(ds)
+    
+    # Create radar parameters subgroup
+    radar_parameters = _get_subgroup(ds, radar_parameters_subgroup)
+    
+    # Create radar calibration subgroup
+    radar_calibration = _get_radar_calibration(ds)
+    
+    # Create georeferencing correction subgroup
+    georeferencing = _get_subgroup(ds, georeferencing_correction_subgroup)
+    
+    # Create the DataTree structure
+    dtree = DataTree(data=root_ds, name="root")
+    
+    # Add subgroups to the DataTree
+    if radar_parameters is not None:
+        dtree.add_child(DataTree(data=radar_parameters, name="radar_parameters"))
+    if radar_calibration is not None:
+        dtree.add_child(DataTree(data=radar_calibration, name="radar_calibration"))
+    if georeferencing is not None:
+        dtree.add_child(DataTree(data=georeferencing, name="georeferencing_correction"))
+    
+    # Add sweep groups
+    dtree = _attach_sweep_groups(dtree, ds, **kwargs)
+    
+    return dtree
