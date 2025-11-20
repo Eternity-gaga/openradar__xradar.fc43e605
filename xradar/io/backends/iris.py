@@ -3780,10 +3780,10 @@ class IrisArrayWrapper(BackendArray):
             self.shape = (nrays,)
             self.dtype = np.dtype("uint16")
         elif name == "dtime_ms":
+            self.shape = (nrays, nbins)
+        else:
             self.shape = (nrays,)
             self.dtype = np.dtype("int32")
-        else:
-            self.shape = (nrays, nbins)
 
     def _getitem(self, key):
         # read the data and put it into dict
