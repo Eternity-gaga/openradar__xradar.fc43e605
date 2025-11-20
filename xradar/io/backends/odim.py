@@ -702,11 +702,6 @@ class OdimStore(AbstractDataStore):
         return cls(manager, group=group, lock=lock)
 
     @property
-    def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
-
-    @property
     def substore(self):
         if self._substore is None:
             with self._manager.acquire_context(False) as root:
