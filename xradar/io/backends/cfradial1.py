@@ -121,8 +121,6 @@ def _get_sweep_groups(
     start_idx = obj.sweep_start_ray_index.values.astype(int)
     end_idx = obj.sweep_end_ray_index.values.astype(int)
     root = obj.drop_vars(["sweep_start_ray_index", "sweep_end_ray_index"])
-
-    ray_n_gates = root.get("ray_n_gates", False)
     ray_start_index = root.get("ray_start_index", False)
 
     # strip variables and attributes
@@ -174,33 +172,23 @@ def _get_sweep_groups(
                 ray_start_index[start_idx[i]].values.astype(int),
                 ray_start_index[start_idx[i]].values.astype(int) + current_rays_sum,
             )
-            rslice = slice(0, current_ray_n_gates[0].values.astype(int))
             ds = ds.isel(range=rslice)
             ds = ds.isel(n_points=nslice)
             ds_vars = ds[data_vars]
             ds_vars = merge([ds_vars, ds[[dim0, "range"]]])
-            ds_vars = ds_vars.stack(n_points=[dim0, "range"])
             ds_vars = ds_vars.unstack("n_points")
             ds = ds.drop_vars(ds_vars.data_vars)
             ds = merge([ds, ds_vars])
 
         # assign site_coords
         if site_coords:
-
-            ds = ds.assign_coords(
-                {
-                    "latitude": root.latitude,
-                    "longitude": root.longitude,
-                    "altitude": root.altitude,
-                }
-            )
+            pass
 
         # handling first dimension
         # for CfRadial1 first dimension is time
         if first_dim == "auto":
             if "time" in ds.dims:
                 ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
         else:
             if "time" not in ds.dims:
                 ds = ds.swap_dims({dim0: "time"})
