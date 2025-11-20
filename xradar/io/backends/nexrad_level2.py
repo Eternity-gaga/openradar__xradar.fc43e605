@@ -768,9 +768,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
                             feedhorn_height=0,
                             vcp=msg_31_header.pop("vcp"),
                         )
-                        for k, v in block_pointers.items():
-                            if v["ngates"]:
-                                block_header[k] = v
                         sweep["msg_31_data_header"] = block_header
                         _msg_31_data_header.append(sweep)
                 sweep_msg_31_header.append(msg_31_header)
