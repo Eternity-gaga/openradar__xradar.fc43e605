@@ -246,12 +246,7 @@ class XradarDataTreeAccessor(XradarAccessor):
         >>> dtree2 = dtree.xradar.map_over_sweeps(calculate_rain_rate, ref_field='DBZH')
         >>> display(dtree2["sweep_0"])
         """
-
-        @map_over_sweeps
-        def _func(*args, **kwargs):
-            return func(*args, **kwargs)
-
-        return self.xarray_obj.pipe(_func, *args, **kwargs)
+        return map_over_sweeps(func, *args, **kwargs)(self.xarray_obj)
 
     def to_cfradial1_dataset(self, calibs=True):
         """Convert a CfRadial2 DataTree to CfRadial1 dataset."""
