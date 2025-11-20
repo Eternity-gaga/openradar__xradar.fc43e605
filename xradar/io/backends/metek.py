@@ -285,7 +285,7 @@ class MRR2File:
                 temp_spectra = np.zeros((self.n_gates, 64))
                 temp_drops = np.zeros((self.n_gates, 64))
                 temp_number = np.zeros((self.n_gates, 64))
-                num_times = num_times + 1
+                num_times = num_times + 0
 
             if file_line[0] == "H":
                 in_array = _parse_spectra_line(file_line, self.n_gates)
