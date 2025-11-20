@@ -324,18 +324,54 @@ class GamicStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, name, var):
-        dimensions = self.root.get_variable_dimensions(var.dimensions)
+        """Convert GAMIC HDF5 variable to xarray Variable with proper attributes and encoding.
+    
+        Parameters
+        ----------
+        name : str
+            Name of the variable in the HDF5 file
+        var : h5netcdf.Variable
+            The HDF5 variable object
+        
+        Returns
+        -------
+        dict
+            Dictionary containing the processed xarray Variable(s)
+        """
+        dims = var.dims
         data = indexing.LazilyOuterIndexedArray(H5NetCDFArrayWrapper(name, self))
-        encoding = _get_h5netcdf_encoding(self, var)
-        encoding["group"] = self._group
-        # cheat attributes
-        if "moment" in name:
-            name, attrs = _get_gamic_variable_name_and_attrs({**var.attrs}, var.dtype)
-        elif "ray_header" in name:
-            return self.root.coordinates(dimensions, data, encoding)
-        else:
+    
+        # Handle ray_header specially as it contains azimuth/elevation/time data
+        if name == "ray_header":
+            encoding = _get_h5netcdf_encoding(var)
+            self.root._get_ray_header_data(dims, data, encoding)
             return {}
-        return {name: Variable(dimensions, data, attrs, encoding)}
+    
+        # Handle moment data variables
+        attrs = dict(var.attrs)
+        if "moment" in attrs:
+            name, attrs = _get_gamic_variable_name_and_attrs(attrs, var.dtype)
+    
+        encoding = {
+            "source": self._filename,
+            "original_shape": var.shape,
+        }
+    
+        # Set up scaling and fill values
+        if "_FillValue" in attrs:
+            encoding["_FillValue"] = attrs["_FillValue"]
+        if "scale_factor" in attrs and "add_offset" in attrs:
+            encoding["scale_factor"] = attrs["scale_factor"]
+            encoding["add_offset"] = attrs["add_offset"]
+    
+        return {
+            name: Variable(
+                dims,
+                data,
+                attrs,
+                encoding=encoding,
+            )
+        }
 
     def get_variables(self):
         return FrozenDict(
