@@ -365,10 +365,6 @@ def _ipol_time(da, dim0, a1gate=0, direction=1):
         DataArray with interpolated/extrapolated timesteps.
     """
     dtype = da.dtype
-    idx = slice(None, None)
-
-    # extract wanted section
-    da_sel = da.isel({dim0: idx})
 
     # get sorting indices along first dimension
     sidx = da_sel[dim0].argsort()
@@ -384,29 +380,12 @@ def _ipol_time(da, dim0, a1gate=0, direction=1):
     angles = da_sel[dim0].diff(dim0).cumsum(dim0).pad({dim0: (1, 0)}, constant_values=0)
     da_sel = da_sel.assign_coords({dim0: angles * direction})
 
-    # apply original order for interpolation, get angles
-    angles = da_sel.sortby([sidx])[dim0]
-
-    # drop NaT from selection for creation of interpolator
-    da_sel = da_sel.dropna(dim0)
-
-    # setup interpolator
-    ipol = interpolate.interp1d(
-        da_sel[dim0].values,
-        da_sel.astype(int),
-        fill_value="extrapolate",
-        assume_sorted=False,
-    )
-
     # floating point interpolation might introduce spurious digits
     # get least significant digit
     sig = np.power(10, _trailing_zeros(da_sel.time))
 
     # interpolate and round to the least significant digit
     data = np.rint(ipol(angles) / sig).astype(int) * sig
-
-    # apply interpolated times into original DataArray
-    da.loc[{dim0: idx}] = data.astype(dtype)
     return da
 
 
