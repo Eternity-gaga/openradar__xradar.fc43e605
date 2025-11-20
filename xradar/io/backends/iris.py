@@ -109,7 +109,7 @@ def get_dtype_size(dtype):
     size : int
         dtype size in byte
     """
-    return np.zeros(1, dtype=dtype).dtype.itemsize
+    return np.dtype(dtype).itemsize
 
 
 def to_float(data):
