@@ -427,6 +427,7 @@ class FurunoFile:
 
     @property
     def debug(self):
+        """Returns `debug` switch."""
         return self._debug
 
     @property
