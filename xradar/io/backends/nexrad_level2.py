@@ -580,36 +580,47 @@ class NEXRADLevel2File(NEXRADRecordFile):
 
     def get_data(self, sweep_number, moment=None):
         """Load sweep data from file."""
+        if sweep_number not in self.data:
+            raise ValueError(f"Sweep {sweep_number} not found in data")
+    
         sweep = self.data[sweep_number]
-        start = sweep["record_number"]
-        stop = sweep["record_end"]
-        intermediate_records = [
-            rec["record_number"] for rec in sweep["intermediate_records"]
-        ]
-        filepos = sweep["filepos"]
-        moments = sweep["sweep_data"]
+    
         if moment is None:
-            moment = moments
-        elif isinstance(moment, str):
-            moment = [moment]
-        for name in moment:
-            if self.is_compressed:
-                self.init_record(start)
-            else:
-                self.init_record_by_filepos(start, filepos)
-            ngates = moments[name]["ngates"]
-            word_size = moments[name]["word_size"]
-            data_offset = moments[name]["data_offset"]
+            moments = list(sweep["msg_31_data_header"].keys())
+        else:
+            moments = [moment]
+    
+        for moment in moments:
+            if moment not in sweep["msg_31_data_header"]:
+                continue
+            
+            header = sweep["msg_31_data_header"][moment]
+        
+            # Skip if data already loaded
+            if "data" in header:
+                continue
+            
+            # Get data parameters
+            ngates = header["ngates"]
+            word_size = header["word_size"]
             width = {8: 1, 16: 2}[word_size]
-            data = []
-            self.rh.pos += data_offset
-            data.append(self._rh.read(ngates, width=width).view(f">u{width}"))
-            while self.init_next_record() and self.record_number <= stop:
-                if self.record_number in intermediate_records:
+            data_offset = header["data_offset"]
+        
+            # Initialize data storage
+            header["data"] = []
+        
+            # Read each radial in the sweep
+            for rec in range(sweep["record_number"], sweep["record_end"] + 1):
+                # Skip intermediate records
+                if rec in [irec["record_number"] for irec in sweep["intermediate_records"]]:
                     continue
-                self.rh.pos += data_offset
-                data.append(self._rh.read(ngates, width=width).view(f">u{width}"))
-            moments[name].update(data=data)
+                
+                self.init_record(rec)
+                self.rh.pos = data_offset
+                data = self.array_from_record(ngates, width, f">u{width}")
+                header["data"].append(data)
+            
+        return sweep
 
     def get_data_header(self):
         """Load all data header from file."""
