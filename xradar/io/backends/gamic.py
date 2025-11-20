@@ -306,8 +306,8 @@ class GamicStore(AbstractDataStore):
 
     @property
     def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
+        """Return the filename associated with this store."""
+        return self._manager._key
 
     @property
     def root(self):
