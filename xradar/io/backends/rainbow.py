@@ -799,74 +799,68 @@ class RainbowBackendEntrypoint(BackendEntrypoint):
     description = "Open Rainbow5 files in Xarray"
     url = "https://xradar.rtfd.io/latest/io.html#rainbow-data-i-o"
 
-    def open_dataset(
-        self,
-        filename_or_obj,
-        *,
-        mask_and_scale=True,
-        decode_times=True,
-        concat_characters=True,
-        decode_coords=True,
-        drop_variables=None,
-        use_cftime=None,
-        decode_timedelta=None,
-        group=None,
-        reindex_angle=False,
-        first_dim="auto",
-        site_coords=True,
-    ):
-        store = RainbowStore.open(
-            filename_or_obj,
-            group=group,
-            loaddata=False,
-        )
+    def open_dataset(self, filename_or_obj, *, mask_and_scale=True,
+        decode_times=True, concat_characters=True, decode_coords=True,
+        drop_variables=None, use_cftime=None, decode_timedelta=None, group=None,
+        reindex_angle=False, first_dim='auto', site_coords=True):
+        """Open and decode a Rainbow5 dataset from a file or file-like object.
 
-        store_entrypoint = StoreBackendEntrypoint()
+        Parameters
+        ----------
+        filename_or_obj : str, Path, file-like or DataStore
+            Strings and Path objects are interpreted as a path to a local or remote
+            radar file.
+        mask_and_scale : bool, optional
+            Lazily scale integer data to float data. Default is True.
+        decode_times : bool, optional
+            Decode time information. Default is True.
+        concat_characters : bool, optional
+            Concatenate character arrays. Default is True.
+        decode_coords : bool, optional
+            Decode coordinate information. Default is True.
+        drop_variables : str or iterable, optional
+            Variables to drop before decoding. Default is None.
+        use_cftime : bool, optional
+            Use cftime for decoding times. Default is None.
+        decode_timedelta : bool, optional
+            Decode timedelta information. Default is None.
+        group : str, optional
+            Group to open. Default is None.
+        reindex_angle : bool or dict, optional
+            Reindex angle data. Default is False.
+        first_dim : str, optional
+            First dimension ('auto', 'time', or 'elevation'). Default is 'auto'.
+        site_coords : bool, optional
+            Include site coordinates. Default is True.
 
-        ds = store_entrypoint.open_dataset(
-            store,
-            mask_and_scale=mask_and_scale,
-            decode_times=decode_times,
-            concat_characters=concat_characters,
-            decode_coords=decode_coords,
-            drop_variables=drop_variables,
-            use_cftime=use_cftime,
-            decode_timedelta=decode_timedelta,
-        )
+        Returns
+        -------
+        xarray.Dataset
+            The decoded dataset.
+        """
+        # Apply default backend kwargs
+        backend_kwargs = {
+            "group": group,
+            "reindex_angle": reindex_angle,
+            "first_dim": first_dim,
+            "site_coords": site_coords,
+        }
 
-        # reassign azimuth/elevation/time coordinates
-        ds = ds.assign_coords({"azimuth": ds.azimuth})
-        ds = ds.assign_coords({"elevation": ds.elevation})
-        ds = ds.assign_coords({"time": ds.time})
+        # Open the dataset using RainbowStore
+        store = RainbowStore.open(filename_or_obj, **backend_kwargs)
+        ds = xr.Dataset(store.get_variables(), attrs=store.get_attrs())
 
-        ds.encoding["engine"] = "rainbow"
-
-        # handle duplicates and reindex
-        if decode_coords and reindex_angle is not False:
-            ds = ds.pipe(util.remove_duplicate_rays)
-            ds = ds.pipe(util.reindex_angle, **reindex_angle)
-            ds = ds.pipe(util.ipol_time, **reindex_angle)
-
-        # handling first dimension
-        dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
-        if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
-            if "time" not in ds.dims:
-                ds = ds.swap_dims({dim0: "time"})
-            ds = ds.sortby("time")
-
-        # assign geo-coords
-        if site_coords:
-            ds = ds.assign_coords(
-                {
-                    "latitude": ds.latitude,
-                    "longitude": ds.longitude,
-                    "altitude": ds.altitude,
-                }
-            )
+        # Apply standard xarray decoding
+        if mask_and_scale:
+            ds = ds._apply_mask_and_scale(ds)
+        if decode_times:
+            ds = ds._decode_times(ds, use_cftime=use_cftime, decode_timedelta=decode_timedelta)
+        if concat_characters:
+            ds = ds._concat_characters(ds)
+        if decode_coords and "coordinates" in ds.attrs:
+            ds = ds._decode_coords(ds)
+        if drop_variables is not None:
+            ds = ds._drop_variables(ds, drop_variables)
 
         return ds
 
