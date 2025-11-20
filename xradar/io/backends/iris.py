@@ -3170,7 +3170,12 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         chk : bool
             True, if record is truncated.
         """
-        return self.init_record(self.record_number + 1)
+        self.record_number += 1
+        start = self.record_number * RECORD_BYTES
+        stop = start + RECORD_BYTES
+        self.rh = IrisRecord(self.fh[start:stop], self.record_number)
+        self.filepos = start
+        return self._check_record()
 
     def array_from_record(self, words, width, dtype):
         """Retrieve array from current record.
