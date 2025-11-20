@@ -282,8 +282,6 @@ class _H5NetCDFMetadata:
         for n, _ in enumerate(dims):
             if n == 0:
                 dimensions.append(self.dim0)
-            elif n == 1:
-                dimensions.append("range")
         return tuple(dimensions)
 
     @property
