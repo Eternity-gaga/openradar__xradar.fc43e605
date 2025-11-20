@@ -233,13 +233,6 @@ def _hpl2dict(file_buf):
         data_temp["elevation"][ri] = header_temp[2]
         data_temp["pitch"][ri] = header_temp[3]
         data_temp["roll"][ri] = header_temp[4]
-        for gi in range(0, gates_n):  # loop range gates
-            line_temp = np.asarray(lines_temp[gi].split(), dtype=float)
-            data_temp["radial_velocity"][gi, ri] = line_temp[1]
-            data_temp["intensity"][gi, ri] = line_temp[2]
-            data_temp["beta"][gi, ri] = line_temp[3]
-            if line_temp.size > 4:
-                data_temp["spectral_width"][gi, ri] = line_temp[4]
 
     return data_temp
 
