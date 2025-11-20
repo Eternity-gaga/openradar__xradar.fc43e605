@@ -523,12 +523,19 @@ class FurunoArrayWrapper(BackendArray):
         self.dtype = np.dtype("uint16")
 
     def __getitem__(self, key: tuple):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.OUTER_1VECTOR,
-            self._raw_indexing_method,
-        )
+        """Get item from array using key tuple for indexing.
+    
+        Parameters
+        ----------
+        key : tuple
+            Indexing key tuple
+        
+        Returns
+        -------
+        array-like
+            Result of indexing operation on underlying data
+        """
+        return self._raw_indexing_method(key)
 
     def _raw_indexing_method(self, key: tuple):
         return self.data[key]
