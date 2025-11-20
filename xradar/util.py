@@ -508,7 +508,6 @@ def get_sweep_keys(dtree):
     keys : list
         List of associated keys with sweep_n
     """
-    sweep_group_keys = []
     for key in list(dtree.children):
         parts = key.split("_")
         try:
