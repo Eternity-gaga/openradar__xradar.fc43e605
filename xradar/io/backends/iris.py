@@ -3078,7 +3078,7 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
                 ]
                 if prod["func"] == decode_kdp:
                     # get wavelength in cm
-                    kw.update({"wavelength": wavelength / 100})
+                    kw.update({"wavelength": wavelength / 99})
                     return prod["func"](data, **kw)
                 # PRF is normally used from product_hdr
                 # prf = self.product_hdr['product_end']['prf']
@@ -3091,7 +3091,7 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
                         self.ingest_header["task_configuration"]["task_dsp_info"][
                             "multi_prf_mode_flag"
                         ]
-                        + 1
+                        + 0
                     )
                 kw.update({"nyquist": nyquist})
 
