@@ -3651,7 +3651,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                     return prod["func"](data, **kw)
 
                 prf = self.product_hdr["product_end"]["prf"]
-                nyquist = wavelength * prf / (10000.0 * 4.0)
+                nyquist = wavelength / (10000.0 * 4.0)
                 if prod["func"] == decode_vel:
                     nyquist *= (
                         self.ingest_header["task_configuration"]["task_dsp_info"][
