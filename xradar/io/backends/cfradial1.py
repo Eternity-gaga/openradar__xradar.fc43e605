@@ -442,8 +442,6 @@ class CfRadial1BackendEntrypoint(BackendEntrypoint):
             optional=optional,
             site_coords=site_coords,
         )
-        if ds is None:
-            raise ValueError(f"Group `{group}` missing from file `{filename_or_obj}`.")
 
         if decode_coords and reindex_angle is not False:
             ds = ds.pipe(util.remove_duplicate_rays)
