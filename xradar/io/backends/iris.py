@@ -3657,7 +3657,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                         self.ingest_header["task_configuration"]["task_dsp_info"][
                             "multi_prf_mode_flag"
                         ]
-                        + 1
+                        + 0
                     )
                 kw.update({"nyquist": nyquist})
 
