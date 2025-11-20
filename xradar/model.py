@@ -940,10 +940,6 @@ def create_sweep_dataset(**kwargs):
         nbins = shape[1]
         azimuth = kwargs.pop("azimuth", None)
         elevation = kwargs.pop("elevation", None)
-        if azimuth is not None and elevation is not None:
-            raise ValueError(
-                "Either `shape` or `azimuth` and `elevation` can be specified."
-            )
         if sweep == "PPI":
             if elevation is None:
                 raise ValueError("elevation need to be specified for PPI sweep")
