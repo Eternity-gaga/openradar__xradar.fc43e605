@@ -359,13 +359,6 @@ class _H5NetCDFMetadata:
         return Variable((), self._root["where"].attrs["height"], get_altitude_attrs())
 
     @property
-    def sweep_fixed_angle(self):
-        """Return sweep_fixed_angle Variable."""
-        if self._fixed_angle is None:
-            self._dim0, self._fixed_angle = self._get_fixed_dim_and_angle()
-        return Variable((), self._fixed_angle)
-
-    @property
     def sweep_mode(self):
         """Return sweep_mode Variable."""
         sweep_mode = "azimuth_surveillance" if self.dim0 == "azimuth" else "rhi"
