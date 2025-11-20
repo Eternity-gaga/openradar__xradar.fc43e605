@@ -3394,39 +3394,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 print("ray missing")
             return recnum, recoff
 
-        while not ((cmp_val == 1) & (not cmp_msb)):
-            if cmp_msb:
-                if self._debug:
-                    print(
-                        f"--- Add {cmp_val} WORDS at range {ray_pos}, "
-                        f"record {self._rh.recpos}:{self._rh.recpos + cmp_val}:"
-                    )
-                if skip:
-                    self.skip_from_record(cmp_val, "int16")
-                else:
-                    data[ray_pos : ray_pos + cmp_val] = self.read_from_record(
-                        cmp_val, "int16"
-                    )
-            # # compressed zeros follow
-            # # can be skipped, if data array is created all zeros
-            # else:
-            #     if not skip:
-            #         if self._debug:
-            #             print(
-            #                 "--- Add {0} Zeros at range {1}, record {2}:{3}:"
-            #                 "".format(
-            #                     cmp_val, ray_pos, self._rh.recpos, self._rh.recpos + 1
-            #                 )
-            #             )
-            #         if cmp_val + ray_pos > self.nbins + 6:
-            #             return recnum, recoff
-            #         data[ray_pos : ray_pos + cmp_val] = 0
-
-            ray_pos += cmp_val
-
-            # read next compression code
-            cmp_msb, cmp_val = self.get_compression_code()
-
         return recnum, recoff
 
     def _get_ray_record_offsets_and_data(self, sweep_number, raw_data, idx=None):
