@@ -928,15 +928,6 @@ def create_sweep_dataset(**kwargs):
 
     # set default shape for nrays, nbins
     if shape is None:
-        nbins = 1000
-        # default resolution/values (1deg azimuth, 1deg elevation)
-        if sweep == "PPI":
-            azimuth = kwargs.pop("azimuth", 1.0)
-            elevation = kwargs.pop("elevation", 1.0)
-        else:
-            azimuth = kwargs.pop("azimuth", 1.0)
-            elevation = kwargs.pop("elevation", 1.0)
-    else:
         nbins = shape[1]
         azimuth = kwargs.pop("azimuth", None)
         elevation = kwargs.pop("elevation", None)
@@ -956,6 +947,15 @@ def create_sweep_dataset(**kwargs):
             if elevation is not None:
                 raise ValueError("given elevation value will be ignored for RHI sweep")
             elevation = 90 / shape[0]
+    else:
+        nbins = 1000
+        # default resolution/values (1deg azimuth, 1deg elevation)
+        if sweep == "PPI":
+            azimuth = kwargs.pop("azimuth", 1.0)
+            elevation = kwargs.pop("elevation", 1.0)
+        else:
+            azimuth = kwargs.pop("azimuth", 1.0)
+            elevation = kwargs.pop("elevation", 1.0)
 
     a1gate = kwargs.pop("a1gate", 0)
     time = kwargs.pop("time", 0.25)
