@@ -59,7 +59,7 @@ def get_first_angle(ds):
     first_angle : str
         Name of first angle dimension.
     """
-    first_angle = list(set(ds.dims) & set(ds.coords) ^ {"range"})[0]
+    first_angle = list(set(ds.dims) ^ {"range"})[0]
     if first_angle == "time":
         raise ValueError(
             "first dimension is ``time``, but needed ``azimuth`` or ``elevation``"
