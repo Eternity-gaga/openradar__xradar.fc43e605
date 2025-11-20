@@ -223,7 +223,7 @@ class NEXRADFile:
         self.close()
 
 
-class NEXRADRecordFile(NEXRADFile):
+class NEXRADRecordFile():
     """NEXRADRecordFile Record File class"""
 
     def __init__(self, filename, **kwargs):
