@@ -3791,12 +3791,21 @@ class IrisArrayWrapper(BackendArray):
         return self.datastore.ds["sweep_data"][self.name][key]
 
     def __getitem__(self, key):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.BASIC,
-            self._getitem,
-        )
+        """Get array item for given key.
+
+        Parameters
+        ----------
+        key : int, slice or tuple
+            Indexing key to access array elements.
+
+        Returns
+        -------
+        array : array-like
+            Requested array elements.
+        """
+        if isinstance(key, tuple):
+            key = key[0]
+        return self._getitem(key)
 
 
 class IrisStore(AbstractDataStore):
