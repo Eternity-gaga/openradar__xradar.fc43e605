@@ -1780,49 +1780,4 @@ def open_sweeps_as_dict(
     groups_dict = {}
     for path_group, store in stores.items():
         store_entrypoint = StoreBackendEntrypoint()
-        with close_on_error(store):
-            group_ds = store_entrypoint.open_dataset(
-                store,
-                mask_and_scale=mask_and_scale,
-                decode_times=decode_times,
-                concat_characters=concat_characters,
-                decode_coords=decode_coords,
-                drop_variables=drop_variables,
-                use_cftime=use_cftime,
-                decode_timedelta=decode_timedelta,
-            )
-            # reassign azimuth/elevation/time coordinates
-            group_ds = group_ds.assign_coords({"azimuth": group_ds.azimuth})
-            group_ds = group_ds.assign_coords({"elevation": group_ds.elevation})
-            group_ds = group_ds.assign_coords({"time": group_ds.time})
-
-            group_ds.encoding["engine"] = "nexradlevel2"
-
-            # handle duplicates and reindex
-            if decode_coords and reindex_angle is not False:
-                group_ds = group_ds.pipe(util.remove_duplicate_rays)
-                group_ds = group_ds.pipe(util.reindex_angle, **reindex_angle)
-                group_ds = group_ds.pipe(util.ipol_time, **reindex_angle)
-
-            # handling first dimension
-            dim0 = "elevation" if group_ds.sweep_mode.load() == "rhi" else "azimuth"
-
-            # todo: could be optimized
-            if first_dim == "time":
-                group_ds = group_ds.swap_dims({dim0: "time"})
-                group_ds = group_ds.sortby("time")
-            else:
-                group_ds = group_ds.sortby(dim0)
-
-            # assign geo-coords
-            if site_coords:
-                group_ds = group_ds.assign_coords(
-                    {
-                        "latitude": group_ds.latitude,
-                        "longitude": group_ds.longitude,
-                        "altitude": group_ds.altitude,
-                    }
-                )
-
-            groups_dict[path_group] = group_ds
     return groups_dict
