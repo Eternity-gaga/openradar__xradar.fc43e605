@@ -60,11 +60,11 @@ def to_cfradial2(dtree, filename, engine=None, timestep=None):
         if has_import("netCDF4"):
             engine == "netcdf4"
         elif has_import("h5netcdf"):
-            engine == "h5netcdf"
-        else:
             raise ImportError(
                 "xradar: ``netCDF4`` or ``h5netcdf`` needed to perform this operation."
             )
+        else:
+            engine == "h5netcdf"
 
     # iterate over DataTree and make subgroups cfradial2 compliant
     for grp in dtree.groups:

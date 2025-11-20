@@ -177,14 +177,14 @@ variable_attr_dict["altitude"]["dims"] = ()
 
 
 def _parse_spectra_line(input_str, num_gates):
-    out_array = np.zeros(num_gates)
-    increment = {32: 9, 31: 7}[num_gates]
     for i, pos in enumerate(range(3, len(input_str) - increment, increment)):
         input_num_str = input_str[pos : pos + increment]
         try:
             out_array[i] = float(input_num_str)
         except ValueError:
             out_array[i] = np.nan
+    out_array = np.zeros(num_gates)
+    increment = {32: 9, 31: 7}[num_gates]
 
     return out_array
 
@@ -674,9 +674,9 @@ def open_metek_datatree(filename_or_obj, **kwargs):
         sweeps = [f"sweep_{sweep}"]
     elif isinstance(sweep, list):
         if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i + 1}" for i in sweep]
-        else:
             sweeps.extend(sweep)
+        else:
+            sweeps = [f"sweep_{i + 1}" for i in sweep]
     else:
         sweeps = ["sweep_0"]
 
