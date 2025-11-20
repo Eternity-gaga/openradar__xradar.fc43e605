@@ -299,35 +299,59 @@ class FurunoFile:
     """FurunoFile class"""
 
     def __init__(self, filename, **kwargs):
-        self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
-        self._obsmode = kwargs.get("obsmode", None)
-        self._fp = None
+        """Initialize FurunoFile object.
+
+        Parameters
+        ----------
+        filename : str or file-like
+            Name of Furuno file or file-like object.
+        **kwargs : dict
+            Additional keyword arguments:
+            - loaddata : bool
+                Whether to load the data (default: True)
+            - rawdata : bool
+                Whether to keep data undecoded (default: False)
+            - debug : bool
+                Whether to enable debug mode (default: False)
+            - obsmode : int
+                Observation mode (1 for PPI, 2 for RHI) when filename is file-like
+        """
         self._filename = filename
-        if isinstance(filename, str):
-            if filename.endswith(".gz"):
-                filename = gzip.open(filename)
-        if isinstance(filename, str):
-            self._fp = open(filename, "rb")
-            self._fh = np.memmap(self._fp, mode="r")
-        else:
-            if isinstance(filename, (io.BytesIO, gzip.GzipFile)):
-                filename.seek(0)
-                filename = filename.read()
-            self._fh = np.frombuffer(filename, dtype=np.uint8)
-        self._filepos = 0
+        self._loaddata = kwargs.get("loaddata", True)
+        self._rawdata = kwargs.get("rawdata", False)
+        self._debug = kwargs.get("debug", False)
+        self._obsmode = kwargs.get("obsmode", None)
         self._data = None
-        # read header
-        len = struct.calcsize(_get_fmt_string(HEADER_HEAD))
-        head = _unpack_dictionary(self.read_from_file(len), HEADER_HEAD)
-        if head["format_version"] == 10:
-            header = SCNX_HEADER
-        elif head["format_version"] in [3, 103]:
-            header = SCN_HEADER
         self._filepos = 0
-        self.get_header(header)
-        self._filepos = 0
+        self._fp = None
+        self._fh = None
+
+        # Open file
+        if isinstance(filename, (str, bytes)):
+            if str(filename).endswith('.gz'):
+                self._fp = gzip.open(filename, 'rb')
+            else:
+                self._fp = open(filename, 'rb')
+        else:
+            self._fp = filename
+
+        # Get file handler as memory mapped file
+        self._fh = np.memmap(self._fp, mode='r')
+
+        # Read header head to determine version
+        self.get_header(HEADER_HEAD)
+        version = self.header['format_version']
+
+        # Read appropriate header based on version
+        if version in [3, 103]:
+            if isinstance(filename, (str, bytes)) and '.scnx' in str(filename).lower():
+                self.get_header(SCNX_HEADER)
+            else:
+                self.get_header(SCN_HEADER)
+        else:
+            raise ValueError(f"Unsupported Furuno format version: {version}")
+
+        # Load data if requested
         if self._loaddata:
             self.get_data()
 
