@@ -2999,12 +2999,8 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
         return data.view(dtype=dtype)
 
     def get_sweep(self):
-        sweep_data = OrderedDict()
         sweep_prod = OrderedDict()
-        sweep_prod["data"] = []
         sweep_prod["azi_start"] = []
-        sweep_prod["ele_start"] = []
-        sweep_prod["azi_stop"] = []
         sweep_prod["ele_stop"] = []
         sweep_prod["rbins"] = []
         sweep_prod["dtime"] = []
