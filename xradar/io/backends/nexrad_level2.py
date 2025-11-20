@@ -433,17 +433,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
         self._data = OrderedDict()
 
     @property
-    def data_header(self):
-        """Retrieve data header."""
-        if self._data_header is None:
-            (
-                self._data_header,
-                self._msg_31_header,
-                self._msg_31_data_header,
-            ) = self.get_data_header()
-        return self._data_header
-
-    @property
     def msg_31_header(self):
         """Retrieve MSG31 Header."""
         if self._msg_31_header is None:
@@ -516,32 +505,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
         sweep.update(self.msg_31_data_header[sweep_number])
         sweep[mtype].update(data)
 
-    def get_metadata_header(self):
-        """Get metadaata header"""
-        # data offsets
-        # ICD 2620010J
-        # 7.3.5 Metadata Record
-        # the above document will evolve over time
-        # please revisit and adopt accordingly
-        meta_headers = defaultdict(list)
-        rec = 0
-        # iterate over alle messages until type outside [2, 3, 5, 13, 15, 18, 32]
-        while True:
-            self.init_record(rec)
-            rec += 1
-            filepos = self.filepos
-            message_header = self.get_message_header()
-            # do not read zero blocks of data
-            if (mtype := message_header["type"]) == 0:
-                continue
-            # stop if first non meta header is found
-            if mtype not in [2, 3, 5, 13, 15, 18, 32]:
-                break
-            message_header["record_number"] = self.record_number
-            message_header["filepos"] = filepos
-            meta_headers[f"msg_{mtype}"].append(message_header)
-        return meta_headers
-
     def get_msg_5_data(self):
         """Get MSG5 data."""
         # get the record number from the meta header
@@ -567,16 +530,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
             )
             msg_5["elevation_data"].append(msg_5_elev)
         return msg_5
-
-    def get_message_header(self):
-        """Read and unpack message header."""
-        self._rh.pos += 12
-        return _unpack_dictionary(
-            self._rh.read(LEN_MSG_HEADER, width=1),
-            MSG_HEADER,
-            self._rawdata,
-            byte_order=">",
-        )
 
     def get_data(self, sweep_number, moment=None):
         """Load sweep data from file."""
