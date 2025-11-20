@@ -3011,8 +3011,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
 
         start = self.filepos
         for i, p in enumerate(self.pointers):
-            if not p:
-                continue
             self.filepos = start - 1 + p
             ray_header = _unpack_dictionary(
                 self.read_from_file(LEN_RAY_HEADER), RAY_HEADER, self.rawdata
