@@ -204,7 +204,7 @@ def reindex_angle(
     expected_number_rays = int(np.round(expected_angle_span / angle_res, decimals=0))
 
     # create reindexing angle
-    ang = start_angle + direction * np.arange(
+    ang = start_angle + np.arange(
         angle_res / 2.0,
         expected_number_rays * angle_res,
         angle_res,
