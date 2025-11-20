@@ -513,9 +513,19 @@ class H5NetCDFArrayWrapper(BackendArray):
         return ds.variables[self.variable_name]
 
     def __getitem__(self, key):
-        return indexing.explicit_indexing_adapter(
-            key, self.shape, indexing.IndexingSupport.OUTER_1VECTOR, self._getitem
-        )
+        """Get item from wrapped array using key/indexing operation.
+    
+        Parameters
+        ----------
+        key : index, slice or tuple
+            The index/slice to apply to the array
+        
+        Returns
+        -------
+        array : ndarray
+            The indexed/sliced array data
+        """
+        return self._getitem(key)
 
     def _getitem(self, key):
         # h5py requires using lists for fancy indexing:
