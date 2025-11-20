@@ -3603,13 +3603,18 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             Data Types to retrieve.
 
         """
-        sweep = self.data[sweep_number]
+        # Check if sweep exists
+        if sweep_number not in self.data:
+            raise ValueError(f"Sweep {sweep_number} not found in file")
 
-        # get selected data type names
-        selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
+        # Initialize sweep data dictionary if needed
+        if "sweep_data" not in self.data[sweep_number]:
+            self.data[sweep_number]["sweep_data"] = OrderedDict()
 
-        for moment in selected:
-            self.get_moment(sweep_number, moment)
+        # Load each requested moment
+        for moment in moments:
+            if moment not in self.data[sweep_number]["sweep_data"]:
+                self.get_moment(sweep_number, moment)
 
     def decode_data(self, data, prod):
         """Decode data according given prod-dict.
