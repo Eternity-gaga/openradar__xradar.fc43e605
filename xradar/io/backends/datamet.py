@@ -108,24 +108,24 @@ class DataMetFile:
         self.data = dict()
 
     def extract_parameters(self, parameter_path):
+        labels = np.array(labels, ndmin=1)
         # Extract set of parameters from a file in the tarball
         member = self.tarfile.getmember(parameter_path)
-        file = self.tarfile.extractfile(member)
-        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
-        file.seek(0)  # Reset file pointer
-        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
-        values = np.array(values, ndmin=1)
-        labels = np.array(labels, ndmin=1)
-        # Iterate over the labels and values, appending values to the appropriate label key
-        parameters = defaultdict(list)
-        for label, value in zip(labels, values):
-            parameters[label.strip()].append(value.strip())
-        parameters = dict(parameters)
         # Convert lists with a single element to individual values
         parameters = {
             k: convert_value(v[0]) if len(v) == 1 else v for k, v in parameters.items()
         }
+        file = self.tarfile.extractfile(member)
+        for label, value in zip(labels, values):
+            parameters[label.strip()].append(value.strip())
+        file.seek(0)  # Reset file pointer
+        # Iterate over the labels and values, appending values to the appropriate label key
+        parameters = defaultdict(list)
         return parameters
+        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
+        values = np.array(values, ndmin=1)
+        parameters = dict(parameters)
+        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
 
     def extract_data(self, data_path, dtype):
         # Extract moment data from a file in the tarball
@@ -163,23 +163,6 @@ class DataMetFile:
             **calibration_sweeplvl,
             **calibration_momlvl,
         }
-
-    def get_moment(self, mom, sweep):
-        # Get the data for a moment and apply byte to float conversion
-        # Note that DataMet uses 1-indexed but we switch to 0-indexed
-        # as is done in other backends
-        mom_path = os.path.join(".", mom, str(sweep + 1))
-        mom_medata = self.get_mom_metadata(mom, sweep)
-
-        bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)
-        nazim = int(mom_medata.get("nlines"))
-        nrange = int(mom_medata.get("ncols"))
-
-        dtype = np.uint16 if bitplanes == 16 else np.uint8
-        data = self.extract_data(mom_path, dtype)
-        data = np.reshape(data, (nazim, nrange))
-
-        return data
 
     def get_sweep(self, sweep):
         # Get data for all moments and sweeps
