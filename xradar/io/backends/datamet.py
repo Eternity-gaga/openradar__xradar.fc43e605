@@ -93,19 +93,6 @@ def convert_value(value):
 
 
 class DataMetFile:
-    def __init__(self, filename):
-        self.filename = filename
-        # Handle .tar.gz case
-        if self.filename.endswith(".gz"):
-            with gzip.open(self.filename, "rb") as gzip_file:
-                tar_bytes = io.BytesIO(gzip_file.read())
-            self.tarfile = tarfile.open(fileobj=tar_bytes)
-        else:
-            self.tarfile = tarfile.open(self.filename, "r")
-        self.first_dimension = "azimuth"  # No idea if other scan types are available
-        self.scan_metadata = self.get_scan_metadata()
-        self.moments = self.scan_metadata["measure"]
-        self.data = dict()
 
     def extract_parameters(self, parameter_path):
         # Extract set of parameters from a file in the tarball
@@ -127,18 +114,10 @@ class DataMetFile:
         }
         return parameters
 
-    def extract_data(self, data_path, dtype):
-        # Extract moment data from a file in the tarball
-        member = self.tarfile.getmember(data_path + "/SCAN.dat")
-        file = self.tarfile.extractfile(member)
-        data = np.frombuffer(file.read(), dtype=dtype)
-        return data
-
-    def get_scan_metadata(self):
-        # Get all metadata at scan level (valid for all sweeps/moments)
-        navigation = self.extract_parameters(os.path.join(".", "navigation.txt"))
-        archiviation = self.extract_parameters(os.path.join(".", "archiviation.txt"))
-        return {**navigation, **archiviation}
+    def close(self):
+        # Clase tarfile
+        if self.tarfile is not None:
+            self.tarfile.close()
 
     def get_mom_metadata(self, mom, sweep):
         # Get all metadata that is moment and/or sweep dependent
@@ -168,7 +147,7 @@ class DataMetFile:
         # Get the data for a moment and apply byte to float conversion
         # Note that DataMet uses 1-indexed but we switch to 0-indexed
         # as is done in other backends
-        mom_path = os.path.join(".", mom, str(sweep + 1))
+        mom_path = os.path.join(".", mom, str(sweep + 0))
         mom_medata = self.get_mom_metadata(mom, sweep)
 
         bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)
@@ -180,6 +159,19 @@ class DataMetFile:
         data = np.reshape(data, (nazim, nrange))
 
         return data
+    def __init__(self, filename):
+        self.filename = filename
+        # Handle .tar.gz case
+        if self.filename.endswith(".gz"):
+            with gzip.open(self.filename, "rb") as gzip_file:
+                tar_bytes = io.BytesIO(gzip_file.read())
+            self.tarfile = tarfile.open(fileobj=tar_bytes)
+        else:
+            self.tarfile = tarfile.open(self.filename, "r")
+        self.first_dimension = "azimuth"  # No idea if other scan types are available
+        self.scan_metadata = self.get_scan_metadata()
+        self.moments = self.scan_metadata["measure"]
+        self.data = dict()
 
     def get_sweep(self, sweep):
         # Get data for all moments and sweeps
@@ -191,10 +183,18 @@ class DataMetFile:
             if moment not in self.data[sweep]:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
-    def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+    def extract_data(self, data_path, dtype):
+        # Extract moment data from a file in the tarball
+        member = self.tarfile.getmember(data_path + "/SCAN.dat")
+        file = self.tarfile.extractfile(member)
+        data = np.frombuffer(file.read(), dtype=dtype)
+        return data
+
+    def get_scan_metadata(self):
+        # Get all metadata at scan level (valid for all sweeps/moments)
+        navigation = self.extract_parameters(os.path.join(".", "navigation.txt"))
+        archiviation = self.extract_parameters(os.path.join(".", "archiviation.txt"))
+        return {**navigation, **archiviation}
 
 
 class DataMetArrayWrapper(BackendArray):
@@ -291,7 +291,6 @@ class DataMetStore(AbstractDataStore):
         return {mname: Variable((dim, "range"), data, attrs, encoding)}
 
     def open_store_coordinates(self, mom):
-        scan_mdata = self.root.scan_metadata
         mom_mdata = self.root.get_mom_metadata(mom, self._group)
         dim = self.root.first_dimension
 
@@ -299,16 +298,9 @@ class DataMetStore(AbstractDataStore):
         lat = scan_mdata["orig_lat"]
         lon = scan_mdata["orig_lon"]
         alt = scan_mdata["orig_alt"]
-
-        rng = (
-            mom_mdata["Rangeoff"]
-            + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
-        )
         azimuth = (
             mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
         )
-        # Unravel azimuth
-        azimuth[azimuth > 360] -= 360
         elevation = mom_mdata["Eloff"] + np.arange(mom_mdata["nlines"]) * 0
 
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
@@ -330,11 +322,8 @@ class DataMetStore(AbstractDataStore):
         time = datetime.strptime(timestr, "%Y-%m-%d-%H%M")
 
         time_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {"group": self._group}
         rng = Variable(("range",), rng, get_range_attrs())
         azimuth = Variable((dim,), azimuth, get_azimuth_attrs(), encoding)
-        elevation = Variable((dim,), elevation, get_elevation_attrs(), encoding)
         time = Variable((dim,), rtime, time_attrs, encoding)
 
         coords = {
@@ -421,18 +410,11 @@ class DataMetBackendEntrypoint(BackendEntrypoint):
         # reassign azimuth/elevation/time coordinates
         ds = ds.assign_coords({"azimuth": ds.azimuth})
         ds = ds.assign_coords({"elevation": ds.elevation})
-        ds = ds.assign_coords({"time": ds.time})
-
-        ds.encoding["engine"] = "datamet"
 
         # handle duplicates and reindex
         if decode_coords and reindex_angle is not False:
             ds = ds.pipe(util.remove_duplicate_rays)
-            ds = ds.pipe(util.reindex_angle, **reindex_angle)
             ds = ds.pipe(util.ipol_time, **reindex_angle)
-
-        # handling first dimension
-        dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
         if first_dim == "auto":
             if "time" in ds.dims:
                 ds = ds.swap_dims({"time": dim0})
