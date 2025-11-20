@@ -613,10 +613,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
 
     def get_data_header(self):
         """Load all data header from file."""
-        # get the record number from the meta header
-        # message 2 is the last meta header, after which the
-        # data records are located
-        recnum = self.meta_header["msg_2"][0]["record_number"]
         self.init_record(recnum)
         current_sweep = -1
         current_header = -1
@@ -632,8 +628,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
             current_header += 1
             # get message headers
             msg_header = self.get_message_header()
-            # append to data headers list
-            msg_header["record_number"] = self.record_number
             msg_header["filepos"] = self.filepos
 
             # keep all data headers
@@ -671,15 +665,11 @@ class NEXRADLevel2File(NEXRADRecordFile):
                     # 3 - start of new volume
                     # 5 - start of new elevation, last elevation in VCP
                     current_sweep += 1
-                    # create new sweep object
-                    sweep = OrderedDict()
                     sweep_msg_31_header = []
                     sweep_intermediate_records = []
                     sweep["record_number"] = self.rh.recnum
                     sweep["filepos"] = self.filepos
                     sweep["msg_31_header"] = msg_31_header
-                    # add msg_type for later reconstruction
-                    sweep["msg_type"] = msg_type
                     # new message 31 data
                     if msg_type == 31:
                         block_pointers = [
@@ -720,46 +710,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
                         _msg_31_data_header.append(sweep)
                     # former message 1 data
                     elif msg_type == 1:
-                        # creating block_pointers
-                        # data_offset is from start of message so need to
-                        # add LEN_MSG_HEADER + 12
-                        block_pointers = {
-                            "REF": dict(
-                                ngates=msg_31_header["sur_nbins"],
-                                gate_spacing=msg_31_header["sur_range_step"],
-                                first_gate=msg_31_header["sur_range_first"],
-                                word_size=8,
-                                scale=2.0,
-                                offset=66.0,
-                                data_offset=(
-                                    msg_31_header["sur_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                            "VEL": dict(
-                                ngates=msg_31_header["doppler_nbins"],
-                                gate_spacing=msg_31_header["doppler_range_step"],
-                                first_gate=msg_31_header["doppler_range_first"],
-                                word_size=8,
-                                scale={2: 2.0, 4: 1.0, 0: 0.0}[
-                                    msg_31_header["doppler_resolution"]
-                                ],
-                                offset=129.0,
-                                data_offset=(
-                                    msg_31_header["vel_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                            "SW": dict(
-                                ngates=msg_31_header["doppler_nbins"],
-                                gate_spacing=msg_31_header["doppler_range_step"],
-                                first_gate=msg_31_header["doppler_range_first"],
-                                word_size=8,
-                                scale=2.0,
-                                offset=192.0,
-                                data_offset=(
-                                    msg_31_header["width_pointer"] + LEN_MSG_HEADER + 12
-                                ),
-                            ),
-                        }
                         block_header = {}
                         block_header["VOL"] = dict(
                             lat=0,
