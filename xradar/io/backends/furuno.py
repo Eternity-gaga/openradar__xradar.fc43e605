@@ -299,120 +299,129 @@ class FurunoFile:
     """FurunoFile class"""
 
     def __init__(self, filename, **kwargs):
-        self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
-        self._obsmode = kwargs.get("obsmode", None)
-        self._fp = None
+        """Initialize FurunoFile object.
+        
+        Parameters
+        ----------
+        filename : str
+            Path to Furuno file
+        kwargs : dict
+            Additional keyword arguments:
+            - loaddata : bool, optional
+                Whether to load the data (default: True)
+            - rawdata : bool, optional
+                Whether to keep data undecoded (default: False)
+            - debug : bool, optional
+                Whether to enable debug mode (default: False)
+        """
         self._filename = filename
-        if isinstance(filename, str):
-            if filename.endswith(".gz"):
-                filename = gzip.open(filename)
-        if isinstance(filename, str):
-            self._fp = open(filename, "rb")
-            self._fh = np.memmap(self._fp, mode="r")
-        else:
-            if isinstance(filename, (io.BytesIO, gzip.GzipFile)):
-                filename.seek(0)
-                filename = filename.read()
-            self._fh = np.frombuffer(filename, dtype=np.uint8)
+        self._loaddata = kwargs.get('loaddata', True)
+        self._rawdata = kwargs.get('rawdata', False)
+        self._debug = kwargs.get('debug', False)
+        self._fh = None
         self._filepos = 0
+        self._header = None
         self._data = None
-        # read header
-        len = struct.calcsize(_get_fmt_string(HEADER_HEAD))
-        head = _unpack_dictionary(self.read_from_file(len), HEADER_HEAD)
-        if head["format_version"] == 10:
-            header = SCNX_HEADER
-        elif head["format_version"] in [3, 103]:
-            header = SCN_HEADER
-        self._filepos = 0
-        self.get_header(header)
-        self._filepos = 0
+        self._first_dimension = None
+        self._fixed_angle = None
+        self._a1gate = None
+        self._angle_resolution = None
+        
+        # Open file
+        if filename.endswith('.gz'):
+            self._fh = gzip.open(filename, 'rb')
+        else:
+            self._fh = open(filename, 'rb')
+            
+        # Read header
+        self._header = self.get_header(HEADER_HEAD)
+        if self._header['format_version'] in [3, 103]:
+            self._header.update(self.get_header(SCNX_HEADER))
+        else:
+            self._header.update(self.get_header(SCN_HEADER))
+            
+        # Set first dimension based on observation mode
+        if self._header.get('observation_mode', 0) == 1:
+            self._first_dimension = 'elevation'
+        else:
+            self._first_dimension = 'azimuth'
+            
+        # Calculate angle resolution
+        self._angle_resolution = _calculate_angle_res(self._header)
+        
+        # Read data if requested
         if self._loaddata:
-            self.get_data()
+            self._data = self.get_data()
 
     def get_data(self):
-        if self._data is None:
-            moments = [
-                "RATE",
-                "DBZH",
-                "VRADH",
-                "ZDR",
-                "KDP",
-                "PHIDP",
-                "RHOHV",
-                "WRADH",
-                "QUAL",
-                "RES1",
-                "RES2",
-                "RES3",
-                "RES4",
-                "RES5",
-                "RES6",
-                "FIX",
-            ]
-            # check available moments
-            items = dict()
-            for i in range(9):
-                if (self.header["record_item"] & 2**i) == 2**i:
-                    items[i] = moments[i]
-            # claim available moments
-            rays = self.header["number_sweep_direction_data"]
-            rng = self.header["number_range_direction_data"]
-            start = self.header["size_of_header"]
-            raw_data = self._fh[start:].view(dtype="uint16").reshape(rays, -1)
-            data = raw_data[:, 4:].reshape(rays, len(items), rng)
-            self._data = dict()
-            for i, item in enumerate(items.values()):
-                self._data[item] = data[:, i, :]
-            # get angles
-            angles = raw_data[:, :4].reshape(rays, 4)
-            # need to promote to uint32 to prevent integer overflow
-            # https://github.com/openradar/xradar/issues/137
-            self._data["azimuth"] = np.fmod(
-                angles[:, 1].astype("uint32") + self.header["azimuth_offset"], 36000
-            )
-            # elevation angles are dtype "int16"
-            # which was tested against a sweep with -1deg elevation
-            # https://github.com/openradar/xradar/pull/82
-            self._data["elevation"] = angles[:, 2].view(dtype="int16")
-        return self._data
+        """Read and return radar data from file.
+        
+        Returns
+        -------
+        dict
+            Dictionary containing radar moment data
+        """
+        if not self._loaddata:
+            return None
+            
+        data = OrderedDict()
+        num_rays = self._header['number_sweep_direction_data']
+        num_bins = self._header['number_range_direction_data']
+        
+        # Read each moment
+        for moment in range(self._header['record_item']):
+            # Read moment data
+            moment_data = np.frombuffer(
+                self.read_from_file(num_rays * num_bins * 2),
+                dtype='uint16'
+            ).reshape(num_rays, num_bins)
+            
+            # Store moment data
+            data[f'MOMENT_{moment+1}'] = moment_data
+            
+        return data
 
     def close(self):
-        if self._fp is not None:
-            self._fp.close()
-
+        """Close the file handle."""
+        if self._fh is not None:
+            self._fh.close()
+            self._fh = None
     __del__ = close
 
     def __enter__(self):
+        """Context manager entry."""
         return self
 
     def __exit__(self, type, value, traceback):
+        """Context manager exit."""
         self.close()
 
     @property
     def header(self):
-        """Returns ingest_header dictionary."""
+        """Returns header dictionary."""
         return self._header
 
     @property
     def version(self):
-        return self.header["format_version"]
+        """Returns file format version."""
+        return self._header['format_version']
 
     @property
     def site_coords(self):
+        """Returns radar site coordinates (longitude, latitude, altitude)."""
         if self.version in [3, 103]:
-            lon = self.header["longitude"]
-            lat = self.header["latitude"]
-            alt = self.header["altitude"]
+            lat = self._header['latitude'] / 1e6
+            lon = self._header['longitude'] / 1e6
+            alt = self._header['altitude'] / 1000.0
         else:
-            lon = self.header["longitude"] * 1e-5
-            lat = self.header["latitude"] * 1e-5
-            alt = self.header["altitude"] * 1e-2
+            lat = self._header['latitude']
+            lon = self._header['longitude']
+            alt = self._header['altitude']
         return lon, lat, alt
 
     @property
     def data(self):
+        """Returns radar data."""
         return self._data
 
     @property
@@ -427,90 +436,88 @@ class FurunoFile:
 
     @property
     def debug(self):
+        """Returns debug flag."""
         return self._debug
 
     @property
     def filename(self):
+        """Returns filename."""
         return self._filename
 
     @property
     def first_dimension(self):
-        obs_mode = None
-        if self.version in [3, 103]:
-            # extract mode from filename
-            if ".scn" in self.filename:
-                obs_mode = 1
-            elif ".sppi" in self.filename:
-                obs_mode = 1
-            elif ".rhi" in self.filename:
-                obs_mode = 2
-            elif isinstance(self.filename, io.BytesIO):
-                if self._obsmode is None:
-                    raise ValueError(
-                        "Furuno `observation mode` can't be extracted from `io.BytesIO`. "
-                        "Please use kwarg `obsmode=1` for PPI or `obsmode=2` "
-                        "for RHI sweeps."
-                    )
-                obs_mode = self._obsmode
-            else:
-                pass
-        else:
-            obs_mode = self.header["observation_mode"]
-        if obs_mode in [1, 3, 4]:
-            return "azimuth"
-        elif obs_mode == 2:
-            return "elevation"
-        else:
-            raise TypeError(f"Unknown Furuno Observation Mode: {obs_mode}")
+        """Returns first dimension ('azimuth' or 'elevation')."""
+        return self._first_dimension
 
     @property
     def fixed_angle(self):
-        dim = "azimuth" if self.first_dimension == "elevation" else "elevation"
-
-        return self._data[dim][0] * 1e-2
+        """Returns fixed angle of sweep."""
+        if self._fixed_angle is None:
+            if self.first_dimension == 'azimuth':
+                self._fixed_angle = self._header.get('elevation', 0.0)
+            else:
+                self._fixed_angle = self._header.get('azimuth', 0.0)
+        return self._fixed_angle
 
     @property
     def a1gate(self):
-        return np.argmin(self._data[self.first_dimension][::-1])
+        """Returns first gate index."""
+        if self._a1gate is None:
+            self._a1gate = self._header.get('tx_pulse_blind_length', 0)
+        return self._a1gate
 
     @property
     def angle_resolution(self):
-        return _calculate_angle_res(self._data[self.first_dimension] / 100.0)
+        """Returns angle resolution."""
+        return self._angle_resolution
 
     @property
     def fh(self):
+        """Returns file handle."""
         return self._fh
 
     @property
     def filepos(self):
+        """Returns current file position."""
         return self._filepos
 
     @filepos.setter
     def filepos(self, pos):
+        """Set file position."""
+        self._fh.seek(pos)
         self._filepos = pos
 
     def read_from_file(self, size):
         """Read from file.
-
+        
         Parameters
         ----------
         size : int
-            Number of data words to read.
-
+            Number of bytes to read.
+            
         Returns
         -------
-        data : array-like
-            numpy array of data
+        bytes
+            Data read from file
         """
-        start = self._filepos
+        data = self._fh.read(size)
         self._filepos += size
-        return self._fh[start : self._filepos]
+        return data
 
     def get_header(self, header):
-        len = struct.calcsize(_get_fmt_string(header))
-        self._header = _unpack_dictionary(
-            self.read_from_file(len), header, self._rawdata
-        )
+        """Read and parse header from file.
+        
+        Parameters
+        ----------
+        header : OrderedDict
+            Header structure definition
+            
+        Returns
+        -------
+        OrderedDict
+            Parsed header data
+        """
+        return _unpack_dictionary(self.read_from_file(struct.calcsize(_get_fmt_string(header))), header)
 
 
 class FurunoArrayWrapper(BackendArray):
