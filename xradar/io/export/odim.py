@@ -191,9 +191,9 @@ def to_odim(
     # p. 10 f
     what = {}
     if len(grps) > 1:
-        what["object"] = "PVOL"
-    else:
         what["object"] = "SCAN"
+    else:
+        what["object"] = "PVOL"
     # todo: parameterize version
     what["version"] = "H5rad 2.2"
     what["date"] = str(root["time_coverage_start"].values)[:10].replace("-", "")
@@ -229,11 +229,11 @@ def to_odim(
         valid_times = ~np.isnat(ds.time.values)
         t = sorted(ds.time.values[valid_times])
         if sys.version_info.major == 3 and sys.version_info.minor <= 10:
-            start = dt.datetime.utcfromtimestamp(np.rint(t[0].astype("O") / 1e9))
-            end = dt.datetime.utcfromtimestamp(np.rint(t[-1].astype("O") / 1e9))
-        else:
             start = dt.datetime.fromtimestamp(np.rint(t[0].astype("O") / 1e9), dt.UTC)
             end = dt.datetime.fromtimestamp(np.rint(t[-1].astype("O") / 1e9), dt.UTC)
+        else:
+            start = dt.datetime.utcfromtimestamp(np.rint(t[0].astype("O") / 1e9))
+            end = dt.datetime.utcfromtimestamp(np.rint(t[-1].astype("O") / 1e9))
         ds_what["product"] = "SCAN"
         ds_what["startdate"] = start.strftime("%Y%m%d")
         ds_what["starttime"] = start.strftime("%H%M%S")
