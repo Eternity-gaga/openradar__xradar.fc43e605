@@ -227,7 +227,24 @@ class _GamicH5NetCDFMetadata(_H5NetCDFMetadata):
         return self._root[self._group]
 
     def _get_fixed_dim_and_angle(self):
-        return _get_fixed_dim_and_angle(self.how)
+        """Determine fixed dimension and angle for scan type.
+    
+        Returns
+        -------
+        tuple
+            (dimension_name, angle_value) where dimension_name is either
+            "elevation" or "azimuth" and angle_value is the fixed angle
+            rounded to 1 decimal place.
+        """
+        dims = {0: "elevation", 1: "azimuth"}
+        try:
+            dim = 1
+            angle = np.round(self.how[dims[0]], decimals=1)
+        except KeyError:
+            dim = 0
+            angle = np.round(self.how[dims[1]], decimals=1)
+
+        return dims[dim], angle
 
     def _get_range(self):
         return _get_range(self.how)
