@@ -3315,21 +3315,11 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         dtype : str
             dtype string specifying data format.
         """
+        # Calculate width in bytes based on dtype
         width = get_dtype_size(dtype)
-        size = words * width
-        remain = RECORD_BYTES - self.rh.pos
-        remain -= size
-        if remain >= 0:
-            self.rh.pos += size
-        size = -remain
-        while size > 0:
-            self.init_next_record()
-            self.get_raw_prod_bhdr()
-            remain = RECORD_BYTES - self.rh.pos
-            remain -= size
-            if remain >= 0:
-                self.rh.pos += size
-            size = -remain
+    
+        # Read and discard the data to move the pointer
+        self.rh.read(words, width=width)
 
     def get_compression_code(self):
         """Read and return data compression code.
