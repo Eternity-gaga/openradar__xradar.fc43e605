@@ -143,7 +143,19 @@ def _get_elevation_how(how):
 
 
 def _get_elevation_where(where):
-    return np.ones(where["nrays"], dtype="float32") * where["elangle"]
+    """Get elevation angles from where attributes.
+    
+    Parameters
+    ----------
+    where : dict
+        Dictionary containing 'where' attributes from ODIM HDF5 file.
+        
+    Returns
+    -------
+    numpy.ndarray
+        Array of elevation angles in degrees.
+    """
+    return np.full(where["nrays"], where["elangle"], dtype="float32")
 
 
 def _get_time_how(how):
