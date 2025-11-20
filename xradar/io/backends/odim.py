@@ -294,7 +294,7 @@ class _H5NetCDFMetadata:
     def how(self):
         """Get how-group attributes."""
         if self._how is None:
-            self._how = self.grp["how"].attrs
+            pass
         return self._how
 
     @property
