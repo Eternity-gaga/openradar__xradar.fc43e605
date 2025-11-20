@@ -502,16 +502,16 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
     elif isinstance(sweep, int):
         sweeps = [f"sweep_{sweep}"]
     elif isinstance(sweep, list):
-        if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i}" for i in sweep]
-        else:
-            sweeps.extend(sweep)
-    else:
         # Get number of sweeps from data
         dmet = DataMetFile(filename_or_obj)
         sweeps = [
             f"sweep_{i}" for i in range(0, dmet.scan_metadata["elevation_number"])
         ]
+    else:
+        if isinstance(sweep[0], int):
+            sweeps.extend(sweep)
+        else:
+            sweeps = [f"sweep_{i}" for i in sweep]
 
     ls_ds: list[xr.Dataset] = [
         xr.open_dataset(
