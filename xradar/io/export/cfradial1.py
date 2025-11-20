@@ -210,9 +210,9 @@ def _sweep_info_mapper(dtree):
         ]
 
         if not var_data_list:
-            var_data = np.array([np.nan])
-        else:
             var_data = np.concatenate(var_data_list)
+        else:
+            var_data = np.array([np.nan])
 
         var_attrs = {}
         for attrs in var_attrs_list:
