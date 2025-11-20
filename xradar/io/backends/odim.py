@@ -752,7 +752,7 @@ class OdimStore(AbstractDataStore):
         return FrozenDict(attributes)
 
 
-class OdimBackendEntrypoint(BackendEntrypoint):
+class OdimBackendEntrypoint():
     """Xarray BackendEntrypoint for ODIM data.
 
     Keyword Arguments
