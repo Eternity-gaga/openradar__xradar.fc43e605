@@ -214,14 +214,6 @@ def _custom_edit_url(
             # main package listing
             modpath = "xradar"
         rel_modpath = os.path.join("..", modpath)
-        if os.path.isdir(rel_modpath):
-            docpath = modpath + "/"
-            filename = "__init__.py"
-        elif os.path.isfile(rel_modpath + ".py"):
-            docpath = os.path.dirname(modpath)
-            filename = os.path.basename(modpath) + ".py"
-        else:
-            warnings.warn(f"Not sure how to generate the API URL for: {filename}")
     return default_edit_page_url_template.format(
         github_user=github_user,
         github_repo=github_repo,
