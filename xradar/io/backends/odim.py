@@ -646,110 +646,57 @@ class OdimStore(AbstractDataStore):
     """Store for reading ODIM dataset groups via h5netcdf."""
 
     def __init__(self, manager, group=None, lock=False):
-        if isinstance(manager, (h5netcdf.File, h5netcdf.Group)):
-            if group is None:
-                root, group = find_root_and_group(manager)
-            else:
-                if type(manager) is not h5netcdf.File:
-                    raise ValueError(
-                        "must supply a h5netcdf.File if the group "
-                        "argument is provided"
-                    )
-                root = manager
-            manager = DummyFileManager(root)
-
         self._manager = manager
-        self._group = f"/dataset{int(group[6:])+1}"
-        self._filename = self.filename
-        self.is_remote = is_remote_uri(self._filename)
+        self._group = group
         self.lock = ensure_lock(lock)
-        self._substore = None
-        self._need_time_recalc = False
+        self._filename = None
+        self.is_remote = False
 
     @classmethod
-    def open(
-        cls,
-        filename,
-        mode="r",
-        format=None,
-        group=None,
-        lock=None,
-        invalid_netcdf=None,
-        phony_dims=None,
-        decode_vlen_strings=True,
-    ):
-        if isinstance(filename, bytes):
-            raise ValueError(
-                "can't open netCDF4/HDF5 as bytes "
-                "try passing a path or file-like object"
-            )
+    def open(cls, filename, mode='r', format=None, group=None, lock=None,
+             invalid_netcdf=None, phony_dims=None, decode_vlen_strings=True):
+        if isinstance(filename, io.IOBase):
+            filename.seek(0)
 
-        if format not in [None, "NETCDF4"]:
-            raise ValueError("invalid format for h5netcdf backend")
+        kwargs = {
+            'mode': mode,
+            'invalid_netcdf': invalid_netcdf,
+            'phony_dims': phony_dims,
+            'decode_vlen_strings': decode_vlen_strings,
+        }
+        if format is not None:
+            kwargs['format'] = format
 
-        kwargs = {"invalid_netcdf": invalid_netcdf}
-        if phony_dims is not None:
-            kwargs["phony_dims"] = phony_dims
-        kwargs["decode_vlen_strings"] = decode_vlen_strings
-
-        if lock is None:
-            if util.has_import("dask"):
-                lock = HDF5_LOCK
-            else:
-                lock = False
-
-        manager = CachingFileManager(h5netcdf.File, filename, mode=mode, kwargs=kwargs)
-        return cls(manager, group=group, lock=lock)
+        manager = CachingFileManager(h5netcdf.File, filename, **kwargs)
+        return cls(manager, group, lock)
 
     @property
     def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
+        if self._filename is None:
+            self._filename = self._manager._opener.__self__.filename
+        return self._filename
 
     @property
     def substore(self):
-        if self._substore is None:
-            with self._manager.acquire_context(False) as root:
-                subgroups = [
-                    "/".join([self._group, k])
-                    for k in root[self._group].groups
-                    # get data and quality groups
-                    if "data" or "quality" in k
-                ]
-                substore = []
-                substore.extend(
-                    [
-                        OdimSubStore(
-                            self,
-                            group=group,
-                            lock=self.lock,
-                        )
-                        for group in subgroups
-                    ]
-                )
-                self._substore = substore
-
-        return self._substore
+        if self._group is None:
+            raise ValueError("No group specified")
+        return OdimSubStore(self, self._group, self.lock)
 
     def open_store_coordinates(self):
-        return self.substore[0].open_store_coordinates()
+        if self._group is None:
+            return {}
+        return self.substore.open_store_coordinates()
 
     def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **{
-                    k: v
-                    for substore in self.substore
-                    for k, v in substore.get_variables().items()
-                },
-                **self.open_store_coordinates(),
-            }.items()
-        )
+        if self._group is None:
+            return FrozenDict()
+        return self.substore.get_variables()
 
     def get_attrs(self):
-        attributes = {"Conventions": "ODIM_H5/V2_2"}
-        return FrozenDict(attributes)
+        with self._manager.acquire_context(False) as root:
+            if self._group is None:
+                return FrozenDict(root.attrs)
+            return FrozenDict(root[self._group].attrs)
 
 
 class OdimBackendEntrypoint(BackendEntrypoint):
