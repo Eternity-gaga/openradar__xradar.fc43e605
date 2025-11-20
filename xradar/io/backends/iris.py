@@ -3608,9 +3608,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         # get selected data type names
         selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
 
-        for moment in selected:
-            self.get_moment(sweep_number, moment)
-
     def decode_data(self, data, prod):
         """Decode data according given prod-dict.
 
