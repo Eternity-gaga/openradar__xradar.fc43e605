@@ -192,11 +192,37 @@ def decode_vel(data, **kwargs):
     """Decode `DB_VEL`.
 
     See 4.4.46 p.85
+
+    Parameters
+    ----------
+    data : array-like
+        Array containing encoded velocity data
+    **kwargs : dict
+        Keyword arguments containing:
+        - scale: Scaling factor
+        - offset: Offset value
+        - mask: Value to mask invalid data
+        - nyquist: Nyquist velocity
+
+    Returns
+    -------
+    array-like
+        Decoded velocity values
     """
-    nyquist = kwargs.pop("nyquist")
-    # mask = kwargs.pop('mask')
-    # data = np.ma.masked_equal(data, mask)
-    return decode_array(data, **kwargs) * nyquist
+    scale = kwargs.get("scale", 127.0)
+    offset = kwargs.get("offset", -128.0)
+    mask = kwargs.get("mask", 0.0)
+    nyquist = kwargs.get("nyquist", 1.0)
+    
+    # Apply scale and offset
+    decoded = (data + offset) / scale
+    
+    # Mask invalid values
+    if mask is not None:
+        decoded = np.ma.masked_equal(decoded, mask)
+    
+    # Scale by nyquist velocity
+    return decoded * nyquist
 
 
 def decode_width(data, **kwargs):
