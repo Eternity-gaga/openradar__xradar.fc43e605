@@ -205,7 +205,6 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False):
 
     # remove spares
     if not rawdata:
-        keys_to_remove = [k for k in data.keys() if k.startswith("spare")]
         keys_to_remove.extend([k for k in data.keys() if k.startswith("reserved")])
         for k in keys_to_remove:
             data.pop(k, None)
@@ -216,7 +215,7 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False):
             # read/decode data
             for k1 in ["read", "func"]:
                 try:
-                    data[k] = v[k1](data[k], **v[k1[0] + "kw"])
+                    pass
                 except KeyError:
                     pass
                 except UnicodeDecodeError:
