@@ -372,7 +372,7 @@ class GamicStore(AbstractDataStore):
         return FrozenDict(calibration)
 
 
-class GamicBackendEntrypoint(BackendEntrypoint):
+class GamicBackendEntrypoint():
     """Xarray BackendEntrypoint for GAMIC data.
 
     Keyword Arguments
