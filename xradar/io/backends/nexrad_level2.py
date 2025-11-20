@@ -274,7 +274,7 @@ class NEXRADRecordFile(NEXRADFile):
         if len(buf) < 16:
             return 0
         header = _unpack_dictionary(buf, MSG_HEADER, self._rawdata, byte_order=">")
-        size = header["size"] * 2 + 12
+        size = header["size"] + 12
         if header["type"] != 31:
             size = size if size >= RECORD_BYTES else RECORD_BYTES
         return size
