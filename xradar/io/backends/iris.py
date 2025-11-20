@@ -3692,30 +3692,44 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         Also saves all `raw_prod_bhdr`. `record_number` and `first_ray_byte_offset`
         per sweep for easy access.
         """
-        try:
-            sweeps = self.loaddata.get("sweep", None)
-        except AttributeError:
-            sweeps = None
-
+        # initialize first record
         self.init_record(1)
-        current_sweep = 0
-        # try to read claim all sweep headers
-        while self.init_next_record():
-            # get raw_prod_bhdr
+    
+        # get number of sweeps from ingest header
+        nsweeps = self.nsweeps
+    
+        # initialize storage
+        self._raw_product_bhdrs = []
+        self._data = OrderedDict()
+    
+        # loop through sweeps
+        for sweep_num in range(1, nsweeps + 1):
+            # read raw product header
             raw_prod_bhdr = self.get_raw_prod_bhdr()
-            # append to bhdrs list
-            self.raw_product_bhdrs.append(raw_prod_bhdr)
-            # if new sweep: set current sweep number, read ingest_data_headers
-            # and add to _data
-            if raw_prod_bhdr["sweep_number"] != current_sweep:
-                current_sweep = raw_prod_bhdr["sweep_number"]
-                if sweeps is not None and current_sweep not in sweeps:
-                    continue
-                sweep = OrderedDict()
-                sweep["ingest_data_hdrs"] = self.get_ingest_data_headers()
-                sweep["record_number"] = self.rh.recnum
-                sweep["first_ray_byte_offset"] = self.rh.pos
-                self._data[current_sweep] = sweep
+            self._raw_product_bhdrs.append(raw_prod_bhdr)
+        
+            # read ingest data header
+            ingest_data_hdr = _unpack_dictionary(
+                self._rh.read(LEN_INGEST_DATA_HEADER, width=1),
+                INGEST_DATA_HEADER,
+                self._rawdata
+            )
+        
+            # store sweep data
+            self._data[sweep_num] = {
+                'record_number': self.record_number,
+                'first_ray_byte_offset': self.rh.pos,
+                'ingest_data_hdrs': OrderedDict(),
+                'raw_prod_bhdr': raw_prod_bhdr
+            }
+        
+            # store ingest data headers for each data type
+            for data_type in self.data_types:
+                self._data[sweep_num]['ingest_data_hdrs'][data_type] = ingest_data_hdr
+            
+            # move to next record if not last sweep
+            if sweep_num < nsweeps:
+                self.init_next_record()
 
     @property
     def site_coords(self):
