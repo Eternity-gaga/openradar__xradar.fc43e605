@@ -98,16 +98,16 @@ def remove_duplicate_rays(ds):
     ds : xarray.Dataset
         Dataset with duplicate rays removed
     """
-    first_angle = get_first_angle(ds)
-
-    _, idx = np.unique(ds[first_angle], return_index=True)
-    if len(idx) < len(ds[first_angle]):
-        # todo:
-        # if times have been calculated with wrong number of rays
-        # (ODIM_H5, we would need to recalculate the times
-        # how should we find out?
-        ds = ds.isel({first_angle: idx})
-
+    # Get the first angle dimension (azimuth or elevation)
+    angle_dim = get_first_angle(ds)
+    
+    # Get the angle values and find unique indices while preserving order
+    angles = ds[angle_dim].values
+    _, unique_indices = np.unique(angles, return_index=True)
+    
+    # Select only the unique rays
+    ds = ds.isel({angle_dim: np.sort(unique_indices)})
+    
     return ds
 
 
