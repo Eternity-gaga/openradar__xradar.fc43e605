@@ -260,10 +260,6 @@ class HplFile:
         if isinstance(filename, str):
             self._fp = open(filename)
             self._filename = filename
-        elif isinstance(filename, io.IOBase):
-            filename.seek(0)
-            self._fp = filename
-            self._filename = None
         data_temp = _hpl2dict(self._fp)
         initial_time = pd.to_datetime(data_temp["start_time"])
 
@@ -308,13 +304,6 @@ class HplFile:
         ):
             data_unsorted["sweep_mode"] = "rhi"
             n_sweeps = 1
-        elif np.all(data_unsorted["elevation"] == 90.0):
-            data_unsorted["sweep_mode"] = "vertical_pointing"
-            n_sweeps = 1
-        else:
-            # We will filter out the transitions between sweeps
-            data_unsorted["sweep_mode"] = "azimuth_surveillance"
-            n_sweeps = len(unique_elevations)
 
         data_unsorted["azimuth"] = np.where(
             data_unsorted["azimuth"] < 360.0,
@@ -367,17 +356,6 @@ class HplFile:
             for k in data_unsorted.keys():
                 if k == "sweep_start_ray_index" or k == "sweep_end_ray_index":
                     continue
-                if k == "fixed_angle":
-                    sweep_dict["sweep_fixed_angle"] = data_unsorted["fixed_angle"][i]
-                elif k == "sweep_number":
-                    sweep_dict["sweep_group_name"] = np.array(f"sweep_{i - 1}")
-                    sweep_dict["sweep_number"] = np.array(i - 1)
-                elif len(variable_attr_dict[k]["dims"]) == 0:
-                    sweep_dict[k] = data_unsorted[k]
-                elif variable_attr_dict[k]["dims"][0] == "time":
-                    sweep_dict[k] = data_unsorted[k][time_inds]
-                else:
-                    sweep_dict[k] = data_unsorted[k]
             self._data[f"sweep_{i}"] = sweep_dict
         self._data["sweep_number"] = data_unsorted["sweep_number"]
         self._data["fixed_angle"] = data_unsorted["fixed_angle"]
