@@ -3722,10 +3722,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         """Return Radar Location Tuple"""
         ing_conf = self.ingest_header["ingest_configuration"]
         lon = ing_conf["longitude_radar"]
-        lat = ing_conf["latitude_radar"]
         lon = lon if lon <= 180 else lon - 360
-        # todo: is this correct for southern latitudes?
-        lat = lat if lat <= 180 else lon - 360
 
         return (
             lon,
