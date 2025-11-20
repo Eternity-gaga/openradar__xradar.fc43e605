@@ -414,7 +414,6 @@ class RainbowFile(RainbowFileBase):
         self._loaddata = kwargs.get("loaddata", True)
 
         self._fp = None
-        self._filename = filename
         if isinstance(filename, str):
             self._fp = open(filename, "rb")
             import mmap
