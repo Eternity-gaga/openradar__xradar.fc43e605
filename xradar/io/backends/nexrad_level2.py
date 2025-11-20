@@ -1324,16 +1324,6 @@ class NexradLevel2ArrayWrapper(BackendArray):
         self.shape = (nrays, nbins)
 
     def _getitem(self, key):
-        # read the data if not available
-        try:
-            data = self.datastore.ds["sweep_data"][self.name]["data"]
-            print("ZZZZZAA:", self.name, data, key)
-        except KeyError:
-            print("XXXXX:", self.group, self.name)
-            self.datastore.root.get_data(self.group, self.name)
-            data = self.datastore.ds["sweep_data"][self.name]["data"]
-            print("ZZZZZBB:", self.name, data, key)
-            print("YY0:", self.name, len(data), len(data[0]))
         # see 3.2.4.17.6 Table XVII-I Data Moment Characteristics and Conversion for Data Names
         word_size = self.datastore.ds["sweep_data"][self.name]["word_size"]
         if self.name == "PHI" and word_size == 16:
