@@ -3301,7 +3301,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             self.init_next_record()
             self.raw_product_bhdrs.append(self.get_raw_prod_bhdr())
             next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
             words -= len(next_data)
         return data
 
