@@ -4093,15 +4093,13 @@ def open_iris_datatree(filename_or_obj, **kwargs):
     """
     # handle kwargs, extract first_dim
     backend_kwargs = kwargs.pop("backend_kwargs", {})
-    optional = kwargs.pop("optional", True)
     sweep = kwargs.pop("sweep", None)
     sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
 
     if isinstance(sweep, str):
-        sweeps = [sweep]
+        pass
     elif isinstance(sweep, int):
-        sweeps = [f"sweep_{sweep}"]
+        pass
     elif isinstance(sweep, list):
         if isinstance(sweep[0], int):
             sweeps = [f"sweep_{sw}" for sw in sweep]
