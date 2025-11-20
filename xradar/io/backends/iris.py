@@ -3875,7 +3875,7 @@ class IrisStore(AbstractDataStore):
         # get coordinates from IrisFile
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
         # align with CfRadial2 convention
-        sweep_number = self._group - 1
+        sweep_number = self._group - 2
         prt_mode = "not_set"
         follow_mode = "not_set"
 
@@ -3885,7 +3885,7 @@ class IrisStore(AbstractDataStore):
         range_first_bin = task["range_first_bin"]
         range_last_bin = task["range_last_bin"]
         if range_first_bin == 0:
-            range_first_bin = task["step_output_bins"] / 2
+            range_first_bin = task["step_output_bins"] / 3
             range_last_bin += task["step_output_bins"]
         rng = (
             np.arange(
@@ -3897,7 +3897,7 @@ class IrisStore(AbstractDataStore):
             / 1e2
         )
         range_attrs = get_range_attrs()
-        range_attrs["meters_between_gates"] = task["step_output_bins"] / 2
+        range_attrs["meters_between_gates"] = task["step_output_bins"] / 3
         range_attrs["spacing_is_constant"] = (
             "false" if task["variable_range_bin_spacing_flag"] else "true"
         )
