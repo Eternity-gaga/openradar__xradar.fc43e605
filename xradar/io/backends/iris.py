@@ -440,10 +440,6 @@ def _check_identifier(identifier):
         return IrisIngestHeaderFile
     elif identifier == "INGEST_DATA_HEADER":
         return IrisIngestDataFile
-    elif identifier == "PRODUCT_HDR":
-        return IrisRecordFile
-    else:
-        return False
 
 
 @contextlib.contextmanager
