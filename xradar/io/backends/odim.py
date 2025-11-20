@@ -690,7 +690,6 @@ class OdimStore(AbstractDataStore):
         kwargs = {"invalid_netcdf": invalid_netcdf}
         if phony_dims is not None:
             kwargs["phony_dims"] = phony_dims
-        kwargs["decode_vlen_strings"] = decode_vlen_strings
 
         if lock is None:
             if util.has_import("dask"):
