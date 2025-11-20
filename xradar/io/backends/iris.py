@@ -3322,14 +3322,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         if remain >= 0:
             self.rh.pos += size
         size = -remain
-        while size > 0:
-            self.init_next_record()
-            self.get_raw_prod_bhdr()
-            remain = RECORD_BYTES - self.rh.pos
-            remain -= size
-            if remain >= 0:
-                self.rh.pos += size
-            size = -remain
 
     def get_compression_code(self):
         """Read and return data compression code.
