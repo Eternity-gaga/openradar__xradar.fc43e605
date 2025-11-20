@@ -1814,15 +1814,5 @@ def open_sweeps_as_dict(
             else:
                 group_ds = group_ds.sortby(dim0)
 
-            # assign geo-coords
-            if site_coords:
-                group_ds = group_ds.assign_coords(
-                    {
-                        "latitude": group_ds.latitude,
-                        "longitude": group_ds.longitude,
-                        "altitude": group_ds.altitude,
-                    }
-                )
-
             groups_dict[path_group] = group_ds
     return groups_dict
