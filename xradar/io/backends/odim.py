@@ -466,7 +466,10 @@ class _OdimH5NetCDFMetadata(_H5NetCDFMetadata):
 
     @property
     def _time(self):
-        return Variable((self.dim0,), self._get_ray_times(), get_time_attrs())
+        """Return time Variable."""
+        time_data = self._get_ray_times()
+        time_attrs = get_time_attrs(time_data)
+        return Variable((self.dim0,), time_data, time_attrs)
 
     @property
     def _sweep_number(self):
