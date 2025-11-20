@@ -51,10 +51,31 @@ def create_methods(funcs):
 
 
 def create_xradar_dataarray_accessor(name, funcs):
-    methods = {"__init__": accessor_constructor} | create_methods(funcs)
-    cls_name = "".join([name.capitalize(), "Accessor"])
-    accessor = type(cls_name, (object,), methods)
-    return xr.register_dataarray_accessor(name)(accessor)
+    """Create a custom xarray DataArray accessor with the given name and functions.
+    
+    Parameters
+    ----------
+    name : str
+        Name of the accessor to register with xarray.
+    funcs : dict
+        Dictionary of function names to functions that will be added as methods
+        to the accessor.
+        
+    Returns
+    -------
+    None
+        The accessor is registered with xarray but nothing is returned.
+    """
+    methods = create_methods(funcs)
+    
+    class CustomAccessor(XradarAccessor):
+        def __init__(self, xarray_obj):
+            super().__init__(xarray_obj)
+            
+    for method_name, method in methods.items():
+        setattr(CustomAccessor, method_name, method)
+        
+    xr.register_dataarray_accessor(name)(CustomAccessor)
 
 
 class XradarAccessor:
