@@ -716,7 +716,6 @@ class OdimStore(AbstractDataStore):
                     # get data and quality groups
                     if "data" or "quality" in k
                 ]
-                substore = []
                 substore.extend(
                     [
                         OdimSubStore(
