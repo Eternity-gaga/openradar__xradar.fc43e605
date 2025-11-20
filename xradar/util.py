@@ -358,56 +358,50 @@ def _ipol_time(da, dim0, a1gate=0, direction=1):
     ----------
     da : xarray.DataArray
         DataArray to interpolate/extrapolate missing timesteps.
+    dim0 : str
+        Dimension along which to interpolate.
+    a1gate : int, optional
+        First measured gate index, default is 0.
+    direction : int, optional
+        Direction of sweep (1 for CW, -1 for CCW), default is 1.
 
     Returns
     -------
     da : xarray.DataArray
         DataArray with interpolated/extrapolated timesteps.
     """
-    dtype = da.dtype
-    idx = slice(None, None)
-
-    # extract wanted section
-    da_sel = da.isel({dim0: idx})
-
-    # get sorting indices along first dimension
-    sidx = da_sel[dim0].argsort()
-
-    # special handling for wrap-around angles
-    angles = da_sel[dim0].values
-    # a1gate should normally only be set for PPI,
-    if a1gate > 0:
-        angles[-a1gate:] += 360
-    da_sel = da_sel.assign_coords({dim0: angles})
-
-    # prepare azimuth array for interpolation
-    angles = da_sel[dim0].diff(dim0).cumsum(dim0).pad({dim0: (1, 0)}, constant_values=0)
-    da_sel = da_sel.assign_coords({dim0: angles * direction})
-
-    # apply original order for interpolation, get angles
-    angles = da_sel.sortby([sidx])[dim0]
-
-    # drop NaT from selection for creation of interpolator
-    da_sel = da_sel.dropna(dim0)
-
-    # setup interpolator
-    ipol = interpolate.interp1d(
-        da_sel[dim0].values,
-        da_sel.astype(int),
-        fill_value="extrapolate",
-        assume_sorted=False,
+    # Convert to nanoseconds since epoch for numerical operations
+    time_ns = da.astype('datetime64[ns]').astype(np.int64)
+    
+    # Get valid (non-NaT) indices and values
+    valid_idx = np.where(~np.isnan(time_ns))[0]
+    valid_values = time_ns[valid_idx]
+    
+    # If all values are valid, return original
+    if len(valid_idx) == len(time_ns):
+        return da
+    
+    # Create interpolation function
+    interp_func = interpolate.interp1d(
+        valid_idx,
+        valid_values,
+        kind='linear',
+        fill_value='extrapolate'
     )
-
-    # floating point interpolation might introduce spurious digits
-    # get least significant digit
-    sig = np.power(10, _trailing_zeros(da_sel.time))
-
-    # interpolate and round to the least significant digit
-    data = np.rint(ipol(angles) / sig).astype(int) * sig
-
-    # apply interpolated times into original DataArray
-    da.loc[{dim0: idx}] = data.astype(dtype)
-    return da
+    
+    # Apply interpolation to all indices
+    interpolated_ns = interp_func(np.arange(len(time_ns)))
+    
+    # Convert back to datetime64
+    interpolated_time = np.array(interpolated_ns, dtype='datetime64[ns]')
+    
+    # Return new DataArray with interpolated times
+    return xr.DataArray(
+        interpolated_time,
+        dims=da.dims,
+        coords=da.coords,
+        attrs=da.attrs
+    )
 
 
 def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
