@@ -239,8 +239,26 @@ class DataMetStore(AbstractDataStore):
         self._need_time_recalc = False
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(DataMetFile, filename, kwargs=kwargs)
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        """Open and decode a DataMet file.
+
+        Parameters
+        ----------
+        filename : str
+            Path to the DataMet file.
+        mode : str, optional
+            Mode to open the file, by default 'r'.
+        group : str, optional
+            Group/sweep to open, by default None.
+        **kwargs : dict
+            Additional keyword arguments.
+
+        Returns
+        -------
+        DataMetStore
+            Initialized DataMetStore instance.
+        """
+        manager = CachingFileManager(DataMetFile, filename, mode=mode)
         return cls(manager, group=group)
 
     @property
