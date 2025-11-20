@@ -108,24 +108,24 @@ class DataMetFile:
         self.data = dict()
 
     def extract_parameters(self, parameter_path):
+        labels = np.array(labels, ndmin=1)
         # Extract set of parameters from a file in the tarball
         member = self.tarfile.getmember(parameter_path)
-        file = self.tarfile.extractfile(member)
-        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
-        file.seek(0)  # Reset file pointer
-        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
-        values = np.array(values, ndmin=1)
-        labels = np.array(labels, ndmin=1)
-        # Iterate over the labels and values, appending values to the appropriate label key
-        parameters = defaultdict(list)
-        for label, value in zip(labels, values):
-            parameters[label.strip()].append(value.strip())
-        parameters = dict(parameters)
         # Convert lists with a single element to individual values
         parameters = {
             k: convert_value(v[0]) if len(v) == 1 else v for k, v in parameters.items()
         }
+        file = self.tarfile.extractfile(member)
+        for label, value in zip(labels, values):
+            parameters[label.strip()].append(value.strip())
+        file.seek(0)  # Reset file pointer
+        # Iterate over the labels and values, appending values to the appropriate label key
+        parameters = defaultdict(list)
         return parameters
+        labels = np.loadtxt(file, delimiter="=", dtype=str, usecols=[0])
+        values = np.array(values, ndmin=1)
+        parameters = dict(parameters)
+        values = np.loadtxt(file, delimiter="=", dtype=str, usecols=[1])
 
     def extract_data(self, data_path, dtype):
         # Extract moment data from a file in the tarball
@@ -163,23 +163,6 @@ class DataMetFile:
             **calibration_sweeplvl,
             **calibration_momlvl,
         }
-
-    def get_moment(self, mom, sweep):
-        # Get the data for a moment and apply byte to float conversion
-        # Note that DataMet uses 1-indexed but we switch to 0-indexed
-        # as is done in other backends
-        mom_path = os.path.join(".", mom, str(sweep + 1))
-        mom_medata = self.get_mom_metadata(mom, sweep)
-
-        bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)
-        nazim = int(mom_medata.get("nlines"))
-        nrange = int(mom_medata.get("ncols"))
-
-        dtype = np.uint16 if bitplanes == 16 else np.uint8
-        data = self.extract_data(mom_path, dtype)
-        data = np.reshape(data, (nazim, nrange))
-
-        return data
 
     def get_sweep(self, sweep):
         # Get data for all moments and sweeps
@@ -291,7 +274,6 @@ class DataMetStore(AbstractDataStore):
         return {mname: Variable((dim, "range"), data, attrs, encoding)}
 
     def open_store_coordinates(self, mom):
-        scan_mdata = self.root.scan_metadata
         mom_mdata = self.root.get_mom_metadata(mom, self._group)
         dim = self.root.first_dimension
 
@@ -299,16 +281,9 @@ class DataMetStore(AbstractDataStore):
         lat = scan_mdata["orig_lat"]
         lon = scan_mdata["orig_lon"]
         alt = scan_mdata["orig_alt"]
-
-        rng = (
-            mom_mdata["Rangeoff"]
-            + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
-        )
         azimuth = (
             mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
         )
-        # Unravel azimuth
-        azimuth[azimuth > 360] -= 360
         elevation = mom_mdata["Eloff"] + np.arange(mom_mdata["nlines"]) * 0
 
         sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
@@ -330,11 +305,8 @@ class DataMetStore(AbstractDataStore):
         time = datetime.strptime(timestr, "%Y-%m-%d-%H%M")
 
         time_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {"group": self._group}
         rng = Variable(("range",), rng, get_range_attrs())
         azimuth = Variable((dim,), azimuth, get_azimuth_attrs(), encoding)
-        elevation = Variable((dim,), elevation, get_elevation_attrs(), encoding)
         time = Variable((dim,), rtime, time_attrs, encoding)
 
         coords = {
