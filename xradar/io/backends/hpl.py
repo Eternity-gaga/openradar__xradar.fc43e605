@@ -401,6 +401,7 @@ class HplFile:
         return self
 
     def __exit__(self, type, value, traceback):
+        """Close the file handle when exiting the context"""
         self.close()
 
     @property
