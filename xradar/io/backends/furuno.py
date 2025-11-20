@@ -359,8 +359,6 @@ class FurunoFile:
             # claim available moments
             rays = self.header["number_sweep_direction_data"]
             rng = self.header["number_range_direction_data"]
-            start = self.header["size_of_header"]
-            raw_data = self._fh[start:].view(dtype="uint16").reshape(rays, -1)
             data = raw_data[:, 4:].reshape(rays, len(items), rng)
             self._data = dict()
             for i, item in enumerate(items.values()):
@@ -372,10 +370,6 @@ class FurunoFile:
             self._data["azimuth"] = np.fmod(
                 angles[:, 1].astype("uint32") + self.header["azimuth_offset"], 36000
             )
-            # elevation angles are dtype "int16"
-            # which was tested against a sweep with -1deg elevation
-            # https://github.com/openradar/xradar/pull/82
-            self._data["elevation"] = angles[:, 2].view(dtype="int16")
         return self._data
 
     def close(self):
