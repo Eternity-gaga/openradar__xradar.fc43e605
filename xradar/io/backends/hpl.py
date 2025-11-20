@@ -451,8 +451,15 @@ class HplStore(AbstractDataStore):
 
     @property
     def root(self):
+        """Return the root data from the HPL file.
+    
+        Returns
+        -------
+        dict
+            Dictionary containing the root data including sweep numbers and fixed angles.
+        """
         with self._manager.acquire_context(False) as root:
-            return root
+            return root.data
 
     def _acquire(self, needs_lock=True):
         with self._manager.acquire_context(needs_lock) as root:
