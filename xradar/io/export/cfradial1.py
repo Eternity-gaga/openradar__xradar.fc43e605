@@ -75,13 +75,33 @@ def _main_info_mapper(dtree):
     xarray.Dataset
         Dataset containing the mapped radar information.
     """
-    dataset = dtree.root.to_dataset()
-    dataset = dataset.drop_vars("sweep_group_name", errors="ignore")
-
-    # Rename "sweep_fixed_angle" to "fixed_angle" if it exists
-    if "sweep_fixed_angle" in dataset:
-        dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
-
+    # Get the root dataset from the DataTree
+    root_ds = dtree.to_dataset()
+    
+    # List of variables to potentially include from root
+    main_vars = [
+        'volume_number',
+        'platform_type',
+        'instrument_type',
+        'primary_axis',
+        'time_coverage_start',
+        'time_coverage_end',
+        'latitude',
+        'longitude',
+        'altitude',
+        'altitude_agl',
+        'sweep_group_name',
+        'fixed_angle',
+        'status_xml',
+        'instrument_name'
+    ]
+    
+    # Create new dataset with selected variables
+    dataset = xr.Dataset()
+    for var in main_vars:
+        if var in root_ds:
+            dataset[var] = root_ds[var]
+    
     return dataset
 
 
@@ -256,7 +276,7 @@ def calculate_sweep_indices(dtree, dataset=None):
             if "sweep" in group_name:
                 ele_size = dtree[group_name].elevation.size
                 sweep_start_ray_index.append(cumulative_size)
-                sweep_end_ray_index.append(cumulative_size + ele_size - 1)
+                sweep_end_ray_index.append(cumulative_size - 1)
                 cumulative_size += ele_size
 
     except KeyError as e:
