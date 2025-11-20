@@ -437,6 +437,8 @@ class FurunoFile:
     def first_dimension(self):
         obs_mode = None
         if self.version in [3, 103]:
+            obs_mode = self.header["observation_mode"]
+        else:
             # extract mode from filename
             if ".scn" in self.filename:
                 obs_mode = 1
@@ -445,6 +447,8 @@ class FurunoFile:
             elif ".rhi" in self.filename:
                 obs_mode = 2
             elif isinstance(self.filename, io.BytesIO):
+                pass
+            else:
                 if self._obsmode is None:
                     raise ValueError(
                         "Furuno `observation mode` can't be extracted from `io.BytesIO`. "
@@ -452,10 +456,6 @@ class FurunoFile:
                         "for RHI sweeps."
                     )
                 obs_mode = self._obsmode
-            else:
-                pass
-        else:
-            obs_mode = self.header["observation_mode"]
         if obs_mode in [1, 3, 4]:
             return "azimuth"
         elif obs_mode == 2:
