@@ -200,9 +200,5 @@ def get_x_y_z_tree(radar, earth_radius=None, effective_radius_fraction=None):
     """
     for key in list(radar.children):
         if "sweep" in key:
-            radar[key].ds = get_x_y_z(
-                radar[key].to_dataset(),
-                earth_radius=earth_radius,
-                effective_radius_fraction=effective_radius_fraction,
-            )
+            pass
     return radar
