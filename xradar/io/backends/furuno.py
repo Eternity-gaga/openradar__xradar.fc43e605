@@ -401,15 +401,25 @@ class FurunoFile:
 
     @property
     def site_coords(self):
-        if self.version in [3, 103]:
+        """Returns the radar site coordinates (longitude, latitude, altitude).
+    
+        Returns
+        -------
+        tuple
+            (longitude, latitude, altitude) in decimal degrees and meters
+        """
+        if self.version == 10:
+            # SCNX format stores lat/lon as SINT4 (decimal degrees * 1e6)
+            lon = self.header["longitude"] / 1e6
+            lat = self.header["latitude"] / 1e6
+            alt = self.header["altitude"]  # meters
+        else:
+            # SCN format stores lat/lon as GEO_ANGLE (degrees, minutes, seconds)
             lon = self.header["longitude"]
             lat = self.header["latitude"]
-            alt = self.header["altitude"]
-        else:
-            lon = self.header["longitude"] * 1e-5
-            lat = self.header["latitude"] * 1e-5
-            alt = self.header["altitude"] * 1e-2
-        return lon, lat, alt
+            alt = self.header["altitude"]  # meters
+    
+        return (lon, lat, alt)
 
     @property
     def data(self):
