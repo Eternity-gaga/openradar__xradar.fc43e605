@@ -1693,29 +1693,6 @@ def open_nexradlevel2_datatree(
         sweeps = [sweep]
     elif isinstance(sweep, int):
         sweeps = [f"sweep_{sweep}"]
-    elif isinstance(sweep, list):
-        if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i}" for i in sweep]
-        elif isinstance(sweep[0], str):
-            sweeps = [NodePath(i).name for i in sweep]
-        else:
-            raise ValueError(
-                "Invalid type in 'sweep' list. Expected integers (e.g., [0, 1, 2]) or strings (e.g. [/sweep_0, sweep_1])."
-            )
-    else:
-        with NEXRADLevel2File(filename_or_obj, loaddata=False) as nex:
-            nsweeps = nex.msg_5["number_elevation_cuts"]
-            n_sweeps = len(nex.msg_31_data_header)
-            # check for zero (old files)
-            if nsweeps == 0:
-                nsweeps = n_sweeps
-                comment = "No message 5 information available"
-            # Check if duplicated sweeps ("split cut mode")
-            elif nsweeps > n_sweeps:
-                nsweeps = n_sweeps
-                comment = "Split Cut Mode scanning strategy"
-
-        sweeps = [f"sweep_{i}" for i in range(nsweeps)]
 
     sweep_dict = open_sweeps_as_dict(
         filename_or_obj=filename_or_obj,
