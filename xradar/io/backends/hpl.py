@@ -300,9 +300,6 @@ class HplFile:
         for i in range(len(unique_elevations)):
             counts[i] = np.sum(data_unsorted["elevation"] == unique_elevations[i])
 
-        for i in range(len(unique_elevations)):
-            counts[i] = np.sum(data_unsorted["elevation"] == unique_elevations[i])
-
         if np.sum(np.abs(diff_azimuth) > transition_threshold_azi) <= 2 and not np.all(
             data_unsorted["elevation"] == 90.0
         ):
