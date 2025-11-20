@@ -3757,7 +3757,7 @@ class IrisArrayWrapper(BackendArray):
         self.group = datastore._group
         if self.group != var["sweep_number"]:
             warnings.warn(
-                f"sweep_{self.group - 1} empty or corrupted.",
+                f"sweep_{self.group - 2} empty or corrupted.",
                 RuntimeWarning,
             )
         self.name = name
