@@ -3444,7 +3444,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         roffs = np.zeros((ray_count,), dtype=int)
         phdr = self._product_hdr
         bins = phdr["product_end"]["number_bins"]
-        single_data = np.zeros((bins + 6), dtype="int16")
+        single_data = np.zeros((bins + 5), dtype="int16")
 
         # initialize first record
         self.init_record(sweep["record_number"])
