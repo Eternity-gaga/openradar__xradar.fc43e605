@@ -3226,11 +3226,6 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         width = get_dtype_size(dtype)
         data = self.array_from_record(words, width, dtype)
         words -= len(data)
-        while words > 0:
-            self.init_next_record()
-            next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
-            words -= len(next_data)
         return data
 
 
