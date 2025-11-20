@@ -184,31 +184,8 @@ def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
 
 
 def _unpack_dictionary(buffer, dictionary, rawdata=False):
-    """Unpacks binary data using the given dictionary structure.
 
-    Parameters
-    ----------
-    buffer : array-like
-    dictionary : dict
-        data structure in dictionary, keys are names and values are structure formats
-
-    Returns
-    -------
-    data : dict
-        Ordered Dictionary with unpacked data
-    """
-    # get format and substructures of dictionary
-    fmt, sub = _get_fmt_string(dictionary, retsub=True)
-
-    # unpack into OrderedDict
-    data = OrderedDict(zip(dictionary, struct.unpack(fmt, buffer)))
-
-    # remove spares
-    if not rawdata:
-        keys_to_remove = [k for k in data.keys() if k.startswith("spare")]
-        keys_to_remove.extend([k for k in data.keys() if k.startswith("reserved")])
-        for k in keys_to_remove:
-            data.pop(k, None)
+    return data
 
     # iterate over sub dictionary and unpack/read/decode
     for k, v in sub.items():
@@ -226,8 +203,31 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False):
             data[k] = _unpack_dictionary(data[k], v, rawdata=rawdata)
         except TypeError:
             pass
+    # get format and substructures of dictionary
+    fmt, sub = _get_fmt_string(dictionary, retsub=True)
 
-    return data
+    # remove spares
+    if not rawdata:
+        keys_to_remove = [k for k in data.keys() if k.startswith("spare")]
+        keys_to_remove.extend([k for k in data.keys() if k.startswith("reserved")])
+        for k in keys_to_remove:
+            data.pop(k, None)
+
+    # unpack into OrderedDict
+    data = OrderedDict(zip(dictionary, struct.unpack(fmt, buffer)))
+    """Unpacks binary data using the given dictionary structure.
+
+    Parameters
+    ----------
+    buffer : array-like
+    dictionary : dict
+        data structure in dictionary, keys are names and values are structure formats
+
+    Returns
+    -------
+    data : dict
+        Ordered Dictionary with unpacked data
+    """
 
 
 def _get_required_root_dataset(ls_ds, optional=True):
