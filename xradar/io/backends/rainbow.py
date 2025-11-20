@@ -402,7 +402,8 @@ class RainbowFileBase:
     """Base class for Rainbow Files."""
 
     def __init__(self, **kwargs):
-        super().__init__()
+        """TODO: Implement this function"""
+        pass
 
 
 class RainbowFile(RainbowFileBase):
