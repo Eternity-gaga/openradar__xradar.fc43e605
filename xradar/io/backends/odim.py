@@ -161,8 +161,6 @@ def _get_time_what(what, where, nrays=None):
     end = dt.datetime.strptime(enddate + endtime, "%Y%m%d%H%M%S")
     start = start.replace(tzinfo=dt.timezone.utc).timestamp()
     end = end.replace(tzinfo=dt.timezone.utc).timestamp()
-    if nrays is None:
-        nrays = where["nrays"]
     if start == end:
         import warnings
 
