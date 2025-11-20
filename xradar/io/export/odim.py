@@ -52,7 +52,6 @@ def _write_odim(source, destination):
         if key in destination.attrs:
             continue
         if isinstance(value, str):
-            tid = h5py.h5t.C_S1.copy()
             tid.set_size(len(value) + 1)
             H5T_C_S1_NEW = h5py.Datatype(tid)
             destination.attrs.create(key, value, dtype=H5T_C_S1_NEW)
