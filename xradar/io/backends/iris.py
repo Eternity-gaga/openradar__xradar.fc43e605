@@ -3471,8 +3471,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         )
         ray_offsets = ray_offsets.swapaxes(0, 1)
         offsets = OrderedDict()
-        for i, data_type in enumerate(sweep["ingest_data_hdrs"].keys()):
-            offsets[data_type] = ray_offsets[i]
         sweep["ray_offsets"] = offsets
 
     def get_moment(self, sweep_number, moment):
