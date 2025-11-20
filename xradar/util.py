@@ -477,15 +477,43 @@ def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
 
 
 @contextlib.contextmanager
+@contextlib.contextmanager
 def _get_data_file(file, file_or_filelike):
-    if file_or_filelike == "filelike":
-        _open = open
-        if file[-3:] == ".gz":
-            _open = gzip.open
-        with _open(file, mode="r+b") as f:
-            yield io.BytesIO(f.read())
+    """Context manager to handle both file paths and file-like objects.
+    
+    Provides a consistent file-like interface for reading data whether given
+    a path or an already opened file-like object. Handles both regular and
+    gzipped files when given a path.
+    
+    Parameters
+    ----------
+    file : str
+        Path to the file (used for error messages)
+    file_or_filelike : str or file-like
+        Either a path to a file or an already opened file-like object
+        
+    Yields
+    ------
+    file-like
+        A file-like object ready for reading
+    """
+    if hasattr(file_or_filelike, 'read'):
+        # Already a file-like object
+        yield file_or_filelike
     else:
-        yield file
+        # Try to open as regular file first
+        try:
+            with open(file_or_filelike, 'rb') as f:
+                yield f
+        except UnicodeDecodeError:
+            # Fall back to gzip if regular open fails
+            try:
+                with gzip.open(file_or_filelike, 'rb') as f:
+                    yield f
+            except Exception as e:
+                raise IOError(f"Could not open file {file}") from e
+        except Exception as e:
+            raise IOError(f"Could not open file {file}") from e
 
 
 def rolling_dim(data, window):
