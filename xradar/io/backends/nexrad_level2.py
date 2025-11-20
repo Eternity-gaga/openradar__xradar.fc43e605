@@ -1466,14 +1466,6 @@ class NexradLevel2Store(AbstractDataStore):
         follow_mode = "not_set"
 
         elev_data = self.root.msg_5["elevation_data"]
-        # in some cases msg_5 doesn't contain meaningful data
-        # we extract the needed values from the data header instead
-        if elev_data:
-            fixed_angle = self.root.msg_5["elevation_data"][self._group][
-                "elevation_angle"
-            ]
-        else:
-            fixed_angle = self.root.msg_31_header[self._group][0]["elevation_angle"]
         fixed_angle *= angle_scale
 
         coords = {
