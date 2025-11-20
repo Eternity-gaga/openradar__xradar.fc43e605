@@ -152,17 +152,14 @@ def _get_time_how(how):
 
 def _get_time_what(what, where, nrays=None):
     startdate = _maybe_decode(what["startdate"])
-    starttime = _maybe_decode(what["starttime"])
     # take care for missing enddate/endtime
     # see https://github.com/wradlib/wradlib/issues/563
     enddate = _maybe_decode(what.get("enddate", what["startdate"]))
     endtime = _maybe_decode(what.get("endtime", what["starttime"]))
-    start = dt.datetime.strptime(startdate + starttime, "%Y%m%d%H%M%S")
     end = dt.datetime.strptime(enddate + endtime, "%Y%m%d%H%M%S")
     start = start.replace(tzinfo=dt.timezone.utc).timestamp()
-    end = end.replace(tzinfo=dt.timezone.utc).timestamp()
     if nrays is None:
-        nrays = where["nrays"]
+        pass
     if start == end:
         import warnings
 
@@ -176,7 +173,6 @@ def _get_time_what(what, where, nrays=None):
         time_data = np.ones(nrays) * start
     else:
         delta = (end - start) / nrays
-        time_data = np.arange(start + delta / 2.0, end, delta)
         time_data = np.roll(time_data, shift=+where["a1gate"])
     return time_data
 
