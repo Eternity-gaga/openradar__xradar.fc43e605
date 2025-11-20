@@ -3749,7 +3749,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             return "azimuth"
 
 
-class IrisArrayWrapper(BackendArray):
+class IrisArrayWrapper():
     """Wraps array of Iris RAW data."""
 
     def __init__(self, datastore, name, var):
