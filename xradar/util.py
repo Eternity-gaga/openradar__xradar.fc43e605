@@ -59,12 +59,12 @@ def get_first_angle(ds):
     first_angle : str
         Name of first angle dimension.
     """
-    first_angle = list(set(ds.dims) & set(ds.coords) ^ {"range"})[0]
-    if first_angle == "time":
-        raise ValueError(
-            "first dimension is ``time``, but needed ``azimuth`` or ``elevation``"
-        )
-    return first_angle
+    if "azimuth" in ds.dims:
+        return "azimuth"
+    elif "elevation" in ds.dims:
+        return "elevation"
+    else:
+        raise ValueError("Dataset does not contain either 'azimuth' or 'elevation' dimension")
 
 
 def get_second_angle(ds):
