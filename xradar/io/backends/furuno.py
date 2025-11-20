@@ -567,50 +567,50 @@ class FurunoStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, name, var):
-        dim = self.root.first_dimension
-
-        data = indexing.LazilyOuterIndexedArray(FurunoArrayWrapper(var))
-        encoding = {"group": self._group, "source": self._filename}
-        if name == "PHIDP":
-            add_offset = 360 * -32768 / 65535
-            scale_factor = 360 / 65535
-        elif name == "RHOHV":
-            add_offset = 2 * -1 / 65534
-            scale_factor = 2 / 65534
-        elif name == "WRADH":
-            add_offset = -1e-2
-            scale_factor = 1e-2
-        elif name in ["azimuth", "elevation"]:
-            add_offset = 0.0
-            scale_factor = 1e-2
-        else:
-            add_offset = -327.68
-            scale_factor = 1e-2
-
-        mapping = sweep_vars_mapping.get(name, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
+        """Create xarray Variable from Furuno data array.
+    
+        Parameters
+        ----------
+        name : str
+            Name of the variable
+        var : array-like
+            Raw data array
+        
+        Returns
+        -------
+        xarray.Variable
+            Variable with appropriate attributes and encoding
+        """
+        # Handle coordinate variables
         if name in ["azimuth", "elevation"]:
-            attrs = get_azimuth_attrs() if name == "azimuth" else get_elevation_attrs()
-            attrs["add_offset"] = add_offset
-            attrs["scale_factor"] = scale_factor
-            # choose maximum of dtype here, because it is out of the valid range
-            attrs["_FillValue"] = np.ma.minimum_fill_value(data.dtype)
-            dims = (dim,)
-            # do not propagate a1gate and angle_res for now
-            # if name == self.ds.first_dimension:
-            #    attrs["a1gate"] = self.ds.a1gate
-            #    attrs["angle_res"] = self.ds.angle_resolution
-
-        else:
-            if name != "QUAL":
-                attrs["add_offset"] = add_offset
-                attrs["scale_factor"] = scale_factor
-                attrs["_FillValue"] = 0.0
-            dims = (dim, "range")
-        attrs["coordinates"] = (
-            "elevation azimuth range latitude longitude altitude time"
+            if name == "azimuth":
+                attrs = get_azimuth_attrs()
+                # Convert from centidegrees to degrees
+                data = var / 100.0
+            else:  # elevation
+                attrs = get_elevation_attrs()
+                # Convert from centidegrees to degrees
+                data = var / 100.0
+            encoding = {}
+            return Variable((self.ds.first_dimension,), data, attrs, encoding)
+    
+        # Handle moment data variables
+        attrs = moment_attrs(name)
+        encoding = {
+            "scale_factor": 0.01,
+            "_FillValue": 0,
+            "dtype": "uint16",
+        }
+    
+        # Create backend array wrapper
+        array = FurunoArrayWrapper(var)
+    
+        return Variable(
+            (self.ds.first_dimension, "range"),
+            array,
+            attrs,
+            encoding,
         )
-        return Variable(dims, data, attrs, encoding)
 
     def open_store_coordinates(self):
         dim = self.ds.first_dimension
