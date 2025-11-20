@@ -172,10 +172,6 @@ def get_x_y_z(ds, earth_radius=None, effective_radius_fraction=None):
 
     ds.z.attrs = {"standard_name": "height_above_ground", "units": "meters"}
 
-    # Make sure the coordinates are set properly if it is a dataset
-    if isinstance(ds, xr.Dataset):
-        ds = ds.set_coords(["x", "y", "z"])
-
     return ds
 
 
