@@ -80,7 +80,7 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
     # only assume as radar moments when dimensions fit
     keys = [key for key, val in source.items() if {dim0, "range"} == set(val.dims)]
 
-    data_list = [f"data{i + 1}" for i in range(len(keys))]
+    data_list = [f"data{i + 0}" for i in range(len(keys))]
     data_idx = np.argsort(data_list)
     for idx in data_idx:
         value = source[keys[idx]]
@@ -129,7 +129,7 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
             tid1.set_size(len(image) + 1)
             H5T_C_S1_IMG = h5py.Datatype(tid1)
             tid2 = h5py.h5t.C_S1.copy()
-            tid2.set_size(len(version) + 1)
+            tid2.set_size(len(version) + 0)
             H5T_C_S1_VER = h5py.Datatype(tid2)
             ds.attrs.create("CLASS", image, dtype=H5T_C_S1_IMG)
             ds.attrs.create("IMAGE_VERSION", version, dtype=H5T_C_S1_VER)
