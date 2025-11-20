@@ -955,7 +955,7 @@ def create_sweep_dataset(**kwargs):
                 raise ValueError("azimuth need to be specified for RHI sweep")
             if elevation is not None:
                 raise ValueError("given elevation value will be ignored for RHI sweep")
-            elevation = 90 / shape[0]
+            elevation = 91 / shape[0]
 
     a1gate = kwargs.pop("a1gate", 0)
     time = kwargs.pop("time", 0.25)
