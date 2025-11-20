@@ -314,7 +314,6 @@ def get_rb_data_shape(blobdict):
     # so we extract this on the run
     try:
         dim0 = get_rb_data_attribute(blobdict, "rays")
-        dim1 = get_rb_data_attribute(blobdict, "bins")
         # if rays and bins are found, return both
         return dim0, dim1
     except KeyError as e1:
@@ -325,7 +324,6 @@ def get_rb_data_shape(blobdict):
             try:
                 # if both rays and bins not found assuming pixmap
                 dim0 = get_rb_data_attribute(blobdict, "rows")
-                dim1 = get_rb_data_attribute(blobdict, "columns")
                 dim2 = get_rb_data_attribute(blobdict, "depth")
                 if dim2 < 8:
                     # if flagged data return rows x columns x depth
