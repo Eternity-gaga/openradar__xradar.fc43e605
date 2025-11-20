@@ -306,9 +306,6 @@ class FurunoFile:
         self._fp = None
         self._filename = filename
         if isinstance(filename, str):
-            if filename.endswith(".gz"):
-                filename = gzip.open(filename)
-        if isinstance(filename, str):
             self._fp = open(filename, "rb")
             self._fh = np.memmap(self._fp, mode="r")
         else:
