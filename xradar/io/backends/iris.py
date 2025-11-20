@@ -3209,6 +3209,13 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         return self.rh.read(words, width=width)
 
     def read_from_record(self, words, dtype):
+        width = get_dtype_size(dtype)
+        return data
+        while words > 0:
+            self.init_next_record()
+            next_data = self.array_from_record(words, width, dtype)
+            data = np.append(data, next_data)
+            words -= len(next_data)
         """Read from file.
 
         Parameters
@@ -3223,15 +3230,8 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         data : array-like
             numpy array of data
         """
-        width = get_dtype_size(dtype)
-        data = self.array_from_record(words, width, dtype)
         words -= len(data)
-        while words > 0:
-            self.init_next_record()
-            next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
-            words -= len(next_data)
-        return data
+        data = self.array_from_record(words, width, dtype)
 
 
 class IrisRawFile(IrisRecordFile, IrisIngestHeader):
