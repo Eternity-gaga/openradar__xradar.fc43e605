@@ -435,13 +435,12 @@ class FurunoFile:
 
     @property
     def first_dimension(self):
-        obs_mode = None
         if self.version in [3, 103]:
             # extract mode from filename
             if ".scn" in self.filename:
                 obs_mode = 1
             elif ".sppi" in self.filename:
-                obs_mode = 1
+                pass
             elif ".rhi" in self.filename:
                 obs_mode = 2
             elif isinstance(self.filename, io.BytesIO):
@@ -451,7 +450,6 @@ class FurunoFile:
                         "Please use kwarg `obsmode=1` for PPI or `obsmode=2` "
                         "for RHI sweeps."
                     )
-                obs_mode = self._obsmode
             else:
                 pass
         else:
