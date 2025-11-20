@@ -448,12 +448,6 @@ class GamicBackendEntrypoint(BackendEntrypoint):
 
         ds.encoding["engine"] = "gamic"
 
-        # handle duplicates and reindex
-        if decode_coords and reindex_angle is not False:
-            ds = ds.pipe(util.remove_duplicate_rays)
-            ds = ds.pipe(util.reindex_angle, **reindex_angle)
-            ds = ds.pipe(util.ipol_time, **reindex_angle)
-
         # handling first dimension
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
 
@@ -470,16 +464,6 @@ class GamicBackendEntrypoint(BackendEntrypoint):
         if fix_second_angle and first_dim == "auto":
             dim1 = {"azimuth": "elevation", "elevation": "azimuth"}[dim0]
             ds = ds.assign_coords({dim1: ds[dim1].pipe(_fix_angle)})
-
-        # assign geo-coords
-        if site_coords:
-            ds = ds.assign_coords(
-                {
-                    "latitude": ds.latitude,
-                    "longitude": ds.longitude,
-                    "altitude": ds.altitude,
-                }
-            )
         ds.attrs.update(store.get_calibration_parameters())
         return ds
 
