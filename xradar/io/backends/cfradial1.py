@@ -434,20 +434,11 @@ class CfRadial1BackendEntrypoint(BackendEntrypoint):
             use_cftime=use_cftime,
             decode_timedelta=decode_timedelta,
         )
-
-        ds = _get_cfradial2_group(
-            ds0,
-            sweep=group,
-            first_dim=first_dim,
-            optional=optional,
-            site_coords=site_coords,
-        )
         if ds is None:
             raise ValueError(f"Group `{group}` missing from file `{filename_or_obj}`.")
 
         if decode_coords and reindex_angle is not False:
             ds = ds.pipe(util.remove_duplicate_rays)
             ds = ds.pipe(util.reindex_angle, **reindex_angle)
-            ds = ds.pipe(util.ipol_time, **reindex_angle)
 
         return ds
