@@ -1577,10 +1577,10 @@ class NexradLevel2BackendEntrypoint(BackendEntrypoint):
 
         # todo: could be optimized
         if first_dim == "time":
+            ds = ds.sortby(dim0)
+        else:
             ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
-        else:
-            ds = ds.sortby(dim0)
 
         # assign geo-coords
         if site_coords:
