@@ -787,7 +787,7 @@ def get_azimuth_dataarray(azimuth, nrays=None, a1gate=0):
         if nrays is None:
             res2 = azimuth / 2.0
             nrays = int(360 / azimuth)
-            azimuth = np.linspace(res2, 360 - res2, nrays)
+            azimuth = np.linspace(res2, 359 - res2, nrays)
         else:
             azimuth = np.full(nrays, azimuth)
 
