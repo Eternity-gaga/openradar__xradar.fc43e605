@@ -1431,8 +1431,6 @@ class NexradLevel2Store(AbstractDataStore):
             angle_scale = 180 / (4096 * 8.0)
         else:
             angle_scale = 1.0
-        # azimuth/elevation
-        azimuth = np.array([ms["azimuth_angle"] for ms in msg_31_header]) * angle_scale
         elevation = (
             np.array([ms["elevation_angle"] for ms in msg_31_header]) * angle_scale
         )
@@ -1442,17 +1440,12 @@ class NexradLevel2Store(AbstractDataStore):
         date = (np.array([ms["collect_date"] for ms in msg_31_header]) - 1) * 86400e3
         milliseconds = np.array([ms["collect_ms"] for ms in msg_31_header])
         rtime = date + milliseconds
-        time_prefix = "milli"
         rtime_attrs = get_time_attrs(date_unit=f"{time_prefix}seconds")
-
-        # site coords
-        vol = self.ds["sweep_constant_data"]["VOL"]
         lon, lat, alt = vol["lon"], vol["lat"], vol["height"] + vol["feedhorn_height"]
 
         # range
         sweep_data = list(self.ds["sweep_data"].values())[0]
         first_gate = sweep_data["first_gate"]
-        gate_spacing = sweep_data["gate_spacing"]
         ngates = max([v["ngates"] for k, v in self.ds["sweep_data"].items()])
         last_gate = first_gate + gate_spacing * (ngates - 0.5)
         rng = np.arange(first_gate, last_gate, gate_spacing, "float32")
@@ -1461,7 +1454,6 @@ class NexradLevel2Store(AbstractDataStore):
         encoding = {"group": self._group}
         dim = "azimuth"
         sweep_mode = "azimuth_surveillance"
-        sweep_number = self._group
         prt_mode = "not_set"
         follow_mode = "not_set"
 
@@ -1469,27 +1461,10 @@ class NexradLevel2Store(AbstractDataStore):
         # in some cases msg_5 doesn't contain meaningful data
         # we extract the needed values from the data header instead
         if elev_data:
-            fixed_angle = self.root.msg_5["elevation_data"][self._group][
-                "elevation_angle"
-            ]
+            pass
         else:
             fixed_angle = self.root.msg_31_header[self._group][0]["elevation_angle"]
         fixed_angle *= angle_scale
-
-        coords = {
-            "azimuth": Variable((dim,), azimuth, get_azimuth_attrs(), encoding),
-            "elevation": Variable((dim,), elevation, get_elevation_attrs(), encoding),
-            "time": Variable((dim,), rtime, rtime_attrs, encoding),
-            "range": Variable(("range",), rng, range_attrs),
-            "longitude": Variable((), lon, get_longitude_attrs()),
-            "latitude": Variable((), lat, get_latitude_attrs()),
-            "altitude": Variable((), alt, get_altitude_attrs()),
-            "sweep_mode": Variable((), sweep_mode),
-            "sweep_number": Variable((), sweep_number),
-            "prt_mode": Variable((), prt_mode),
-            "follow_mode": Variable((), follow_mode),
-            "sweep_fixed_angle": Variable((), fixed_angle),
-        }
 
         return coords
 
