@@ -3494,8 +3494,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         # check if moment exist and return early
         data = sweep["sweep_data"].get(moment, False)
-        if data is not False:
-            return
 
         all_types = list(sweep["ingest_data_hdrs"].keys())
 
@@ -3546,8 +3544,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 raise ValueError(f"wradlib: unknown extended header type V{xhdr_type}")
             len_ext_hdr = struct.calcsize(_get_fmt_string(ext_hdr))
             dtype = _get_struct_dtype(ext_hdr)
-            if not self.rawdata:
-                data = data[:, : len_ext_hdr // 2].copy().view(dtype)
 
         # remove missing rays marked as 0 in the following arrays
         idx = np.where(raw_data[:, 4] != 0)[0]
