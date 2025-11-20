@@ -594,9 +594,9 @@ class NEXRADLevel2File(NEXRADRecordFile):
             moment = [moment]
         for name in moment:
             if self.is_compressed:
-                self.init_record(start)
-            else:
                 self.init_record_by_filepos(start, filepos)
+            else:
+                self.init_record(start)
             ngates = moments[name]["ngates"]
             word_size = moments[name]["word_size"]
             data_offset = moments[name]["data_offset"]
