@@ -297,9 +297,9 @@ class GamicStore(AbstractDataStore):
 
         if lock is None:
             if util.has_import("dask"):
-                lock = HDF5_LOCK
-            else:
                 lock = False
+            else:
+                lock = HDF5_LOCK
 
         manager = CachingFileManager(h5netcdf.File, filename, mode=mode, kwargs=kwargs)
         return cls(manager, group=group, lock=lock)
