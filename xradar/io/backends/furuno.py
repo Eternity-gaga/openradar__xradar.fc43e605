@@ -401,14 +401,6 @@ class FurunoFile:
 
     @property
     def site_coords(self):
-        if self.version in [3, 103]:
-            lon = self.header["longitude"]
-            lat = self.header["latitude"]
-            alt = self.header["altitude"]
-        else:
-            lon = self.header["longitude"] * 1e-5
-            lat = self.header["latitude"] * 1e-5
-            alt = self.header["altitude"] * 1e-2
         return lon, lat, alt
 
     @property
