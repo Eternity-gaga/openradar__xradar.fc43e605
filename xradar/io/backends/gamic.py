@@ -173,6 +173,18 @@ def _get_azimuth(ray_header):
 
 
 def _get_elevation(ray_header):
+    """Calculate elevation angles from ray header data.
+    
+    Parameters
+    ----------
+    ray_header : dict or object
+        Contains 'elevation_start' and 'elevation_stop' values for each ray.
+        
+    Returns
+    -------
+    numpy.ndarray
+        Array of elevation angles in degrees.
+    """
     elstart = ray_header["elevation_start"]
     elstop = ray_header["elevation_stop"]
     return (elstart + elstop) / 2.0
