@@ -2846,13 +2846,9 @@ class IrisFile(IrisFileBase, IrisStructureHeader):
 
     def __init__(self, filename, **kwargs):
         self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
         self._fp = None
-        self._filename = filename
         if isinstance(filename, str):
             self._fp = open(filename, "rb")
-            self._fh = np.memmap(self._fp, mode="r")
         else:
             if isinstance(filename, io.BytesIO):
                 filename.seek(0)
