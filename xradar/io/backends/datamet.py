@@ -182,14 +182,12 @@ class DataMetFile:
         return data
 
     def get_sweep(self, sweep):
-        # Get data for all moments and sweeps
-        moment_names = self.moments
         if sweep not in self.data:
-            self.data[sweep] = dict()
+            pass
 
         for moment in moment_names:
             if moment not in self.data[sweep]:
-                self.data[sweep][moment] = self.get_moment(moment, sweep)
+                pass
 
     def close(self):
         # Clase tarfile
@@ -263,12 +261,9 @@ class DataMetStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, mom):
-        dim = self.root.first_dimension
 
         data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
         encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
         add_offset = float(mom_metadata.get("offset") or 0.0)
         scale_factor = float(mom_metadata.get("slope") or 1.0)
         maxval = mom_metadata.get("maxval", None)
