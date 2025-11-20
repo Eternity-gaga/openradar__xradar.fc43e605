@@ -570,13 +570,18 @@ class NEXRADLevel2File(NEXRADRecordFile):
 
     def get_message_header(self):
         """Read and unpack message header."""
-        self._rh.pos += 12
-        return _unpack_dictionary(
-            self._rh.read(LEN_MSG_HEADER, width=1),
+        # Read the message header from current record position
+        header_data = self.rh.read(LEN_MSG_HEADER, width=1)
+    
+        # Unpack using the MSG_HEADER format with big-endian byte order
+        header = _unpack_dictionary(
+            header_data,
             MSG_HEADER,
             self._rawdata,
-            byte_order=">",
+            byte_order=">"
         )
+    
+        return header
 
     def get_data(self, sweep_number, moment=None):
         """Load sweep data from file."""
