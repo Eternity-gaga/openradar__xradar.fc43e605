@@ -3102,25 +3102,21 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
 
 class IrisRecordFile(IrisFile, IrisProductHeader):
     """Iris Record File class"""
-
-    identifier = ["PRODUCT_HDR"]
-    product_identifier = [
-        "RAW",
-    ]
+    identifier = ['PRODUCT_HDR']
+    product_identifier = ['RAW']
 
     def __init__(self, filename, **kwargs):
-        super().__init__(filename=filename, **kwargs)
+        """Initialize IrisRecordFile instance."""
+        super().__init__(filename, **kwargs)
         self._rh = None
-        self._record_number = None
-        self.get_header(IrisProductHeader)
+        self._record_number = 0
         self.check_product_identifier()
 
     def check_product_identifier(self):
-        if self.product_type in self.product_identifier:
-            return self.product_type
-        else:
-            raise OSError(
-                f"Cannot read {self.product_type} with {self.__class__.__name__} class"
+        """Verify product type matches expected identifier."""
+        if self.product_type not in self.product_identifier:
+            raise ValueError(
+                f"Product type {self.product_type} not in {self.product_identifier}"
             )
 
     @property
@@ -3144,94 +3140,37 @@ class IrisRecordFile(IrisFile, IrisProductHeader):
         self._record_number = value
 
     def _check_record(self):
-        """Checks record for correct size.
-
-        Need to be implemented in the derived classes
-        """
-        return True
+        """Check record for correct size."""
+        if self.rh is None:
+            return False
+        return len(self.rh.record) == RECORD_BYTES
 
     def init_record(self, recnum):
         """Initialize record using given number."""
-        start = recnum * RECORD_BYTES
-        stop = start + RECORD_BYTES
         self.record_number = recnum
-        self.rh = IrisRecord(self.fh[start:stop], recnum)
-        self.filepos = self.record_number * RECORD_BYTES
+        start = (recnum - 1) * RECORD_BYTES
+        end = recnum * RECORD_BYTES
+        self.rh = IrisRecord(self.fh[start:end], recnum)
         return self._check_record()
 
     def init_next_record(self):
-        """Get next record from file.
-
-        This increases record_number count and initialises a new IrisRecord
-        with the calculated start and stop file offsets.
-
-        Returns
-        -------
-        chk : bool
-            True, if record is truncated.
-        """
-        return self.init_record(self.record_number + 1)
+        """Get next record from file."""
+        self.record_number += 1
+        return self.init_record(self.record_number)
 
     def array_from_record(self, words, width, dtype):
-        """Retrieve array from current record.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        width : int
-            Size of the data word to read in bytes.
-        dtype : str
-            dtype string specifying data format.
-
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        return self.rh.read(words, width=width).view(dtype=dtype)
+        """Retrieve array from current record."""
+        data = self.bytes_from_record(words, width)
+        return np.frombuffer(data, dtype=dtype)
 
     def bytes_from_record(self, words, width):
-        """Retrieve bytes from current record.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        width : int
-            Size of the data word to read in bytes.
-
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        return self.rh.read(words, width=width)
+        """Retrieve bytes from current record."""
+        return self.rh.read(words, width)
 
     def read_from_record(self, words, dtype):
-        """Read from file.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        dtype : str
-            dtype string specifying data format.
-
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        width = get_dtype_size(dtype)
-        data = self.array_from_record(words, width, dtype)
-        words -= len(data)
-        while words > 0:
-            self.init_next_record()
-            next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
-            words -= len(next_data)
-        return data
+        """Read from file."""
+        width = np.dtype(dtype).itemsize
+        return self.array_from_record(words, width, dtype)
 
 
 class IrisRawFile(IrisRecordFile, IrisIngestHeader):
