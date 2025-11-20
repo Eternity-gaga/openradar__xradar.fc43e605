@@ -2956,7 +2956,7 @@ class IrisIngestHeaderFile(IrisFile, IrisIngestHeader):
         self.get_header(IrisIngestHeader)
 
 
-class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
+class IrisIngestDataFile(IrisIngestDataHeader):
     """Iris Ingest Data File class."""
 
     identifier = "INGEST_DATA_HEADER"
