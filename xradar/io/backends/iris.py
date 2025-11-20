@@ -369,7 +369,7 @@ def _get_struct_dtype(dictionary):
     return np.dtype(dtypes)
 
 
-def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order="<"):
+def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order='<'):
     """Unpacks binary data using the given dictionary structure.
 
     Parameters
@@ -377,44 +377,49 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order="<"):
     buffer : array-like
     dictionary : dict
         data structure in dictionary, keys are names and values are structure formats
+    rawdata : bool
+        If True, return raw undecoded data
+    byte_order : str
+        Byte order for struct unpacking ('<' for little-endian, '>' for big-endian)
 
     Returns
     -------
     data : dict
         Ordered Dictionary with unpacked data
     """
-    # get format and substructures of dictionary
     fmt, sub = _get_fmt_string(dictionary, retsub=True, byte_order=byte_order)
-
-    # unpack into OrderedDict
-    data = OrderedDict(zip(dictionary, struct.unpack(fmt, buffer)))
-
-    # remove spares
-    if not rawdata:
-        keys_to_remove = [k for k in data.keys() if k.startswith("spare")]
-        keys_to_remove.extend([k for k in data.keys() if k.startswith("reserved")])
-        for k in keys_to_remove:
-            data.pop(k, None)
-
-    # iterate over sub dictionary and unpack/read/decode
-    for k, v in sub.items():
-        if not rawdata:
-            # read/decode data
-            for k1 in ["read", "func"]:
+    size = struct.calcsize(fmt)
+    values = struct.unpack(fmt, buffer[:size])
+    
+    data = OrderedDict()
+    i = 0
+    for k, v in dictionary.items():
+        if k in sub:
+            # Handle substructures
+            if "size" in v:
+                # Fixed size substructure
+                data[k] = _unpack_dictionary(values[i], v, rawdata, byte_order)
+                i += 1
+            else:
+                # Variable size substructure
+                data[k] = _unpack_dictionary(buffer[i:i+size], v, rawdata, byte_order)
+                i += size
+        else:
+            # Handle regular fields
+            if not rawdata and "func" in v:
+                # Apply decoding function if specified
                 try:
-                    data[k] = v[k1](data[k], **v[k1[0] + "kw"])
+                    fkw = v["fkw"]
                 except KeyError:
-                    pass
-                except UnicodeDecodeError:
-                    pass
-        # unpack sub dictionary
-        try:
-            data[k] = _unpack_dictionary(
-                data[k], v, rawdata=rawdata, byte_order=byte_order
-            )
-        except TypeError:
-            pass
-
+                    fkw = {}
+                if v["func"] is not None:
+                    data[k] = v["func"](values[i], **fkw)
+                else:
+                    data[k] = values[i]
+            else:
+                data[k] = values[i]
+            i += 1
+            
     return data
 
 
