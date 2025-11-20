@@ -3239,26 +3239,36 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
     product_identifier = ["RAW"]
 
-    def __init__(self, filename, **kwargs):
-        super().__init__(filename, **kwargs)
-
-        self.check_product_identifier()
-
-        self.init_record(1)
-        self.get_header(IrisIngestHeader)
-
-        # get RAW file specifics
-        self._raw_product_bhdrs = []
-        self._data = OrderedDict()
-        # get data headers in any case
-        self.get_data_headers()
-        if self.loaddata:
-            self.get_data()
+    @property
+    def first_dimension(self):
+        """Returns first dimension"""
+        if self.scan_mode == 2:
+            return "elevation"
+        else:
+            return "azimuth"
 
     @property
-    def raw_product_bhdrs(self):
-        """Returns `raw_product_bhdrs` dictionary."""
-        return self._raw_product_bhdrs
+    def scan_mode(self):
+        """Return Antenna Scan Mode"""
+        task_conf = self.ingest_header["task_configuration"]
+        scan_info = task_conf["task_scan_info"]
+        return scan_info["antenna_scan_mode"]
+
+    @property
+    def site_coords(self):
+        """Return Radar Location Tuple"""
+        ing_conf = self.ingest_header["ingest_configuration"]
+        lon = ing_conf["longitude_radar"]
+        lat = ing_conf["latitude_radar"]
+        lon = lon if lon <= 180 else lon - 360
+        # todo: is this correct for southern latitudes?
+        lat = lat if lat <= 180 else lon - 360
+
+        return (
+            lon,
+            lat,
+            ing_conf["altitude_radar"] / 100.0,
+        )
 
     def _check_record(self):
         """Checks record for correct size.
@@ -3279,100 +3289,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         if not chk:
             raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
         return chk
-
-    def read_from_record(self, words, dtype):
-        """Read from record/file.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        dtype : str
-            dtype string specifying data format.
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        width = get_dtype_size(dtype)
-        data = self.array_from_record(words, width, dtype)
-        words -= len(data)
-        while words > 0:
-            self.init_next_record()
-            self.raw_product_bhdrs.append(self.get_raw_prod_bhdr())
-            next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
-            words -= len(next_data)
-        return data
-
-    def skip_from_record(self, words, dtype):
-        """Only move filepointer.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to skip.
-        dtype : str
-            dtype string specifying data format.
-        """
-        width = get_dtype_size(dtype)
-        size = words * width
-        remain = RECORD_BYTES - self.rh.pos
-        remain -= size
-        if remain >= 0:
-            self.rh.pos += size
-        size = -remain
-        while size > 0:
-            self.init_next_record()
-            self.get_raw_prod_bhdr()
-            remain = RECORD_BYTES - self.rh.pos
-            remain -= size
-            if remain >= 0:
-                self.rh.pos += size
-            size = -remain
-
-    def get_compression_code(self):
-        """Read and return data compression code.
-
-        Returns
-        -------
-        cmp_msb : bool
-            True, if MSB is set.
-        cmp_val : int
-            Value of data compression code.
-        """
-        cmp_val = self.read_from_record(1, "int16")[0]
-        cmp_msb = np.sign(cmp_val) == -1
-        if cmp_msb:
-            # prevent OverflowError in numpy 2
-            cmp_val = cmp_val + 32767 + 1
-        if self._debug:
-            print(
-                "--- Sub CMP Code:",
-                cmp_msb,
-                cmp_val,
-                self._rh.recpos - 1,
-                self._rh.recpos,
-            )
-        return cmp_msb, cmp_val
-
-    def get_raw_prod_bhdr(self):
-        """Read and unpack raw product bhdr."""
-        return _unpack_dictionary(
-            self._rh.read(LEN_RAW_PROD_BHDR, width=1), RAW_PROD_BHDR, self._rawdata
-        )
-
-    def get_ingest_data_headers(self):
-        """Read and return ingest data headers."""
-        ingest_data_hdrs = OrderedDict()
-        for i, dn in enumerate(self.data_types):
-            ingest_data_hdrs[dn] = _unpack_dictionary(
-                self._rh.read(LEN_INGEST_DATA_HEADER, width=1),
-                INGEST_DATA_HEADER,
-                self._rawdata,
-            )
-
-        return ingest_data_hdrs
 
     def get_ray(self, data, skip=False):
         """Retrieve single ray.
@@ -3474,6 +3390,118 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         for i, data_type in enumerate(sweep["ingest_data_hdrs"].keys()):
             offsets[data_type] = ray_offsets[i]
         sweep["ray_offsets"] = offsets
+
+    def get_raw_prod_bhdr(self):
+        """Read and unpack raw product bhdr."""
+        return _unpack_dictionary(
+            self._rh.read(LEN_RAW_PROD_BHDR, width=1), RAW_PROD_BHDR, self._rawdata
+        )
+
+    def get_data(self):
+        """Load all sweeps from file."""
+        dt_names = self.data_types  # [d['name'] for d in self.data_types]
+        rsweeps = range(1, self.nsweeps + 1)
+
+        loaddata = self.loaddata
+        try:
+            sweep = loaddata.copy().pop("sweep", rsweeps)
+            moment = loaddata.copy().pop("moment", dt_names)
+        except AttributeError:
+            sweep = rsweeps
+            moment = dt_names
+
+        self.init_record(1)
+        for num, sw in self.data.items():
+            if num not in sweep:
+                continue
+            self.init_record(sw["record_number"])
+            self.rh.pos = sw["first_ray_byte_offset"]
+            self.get_sweep(num, moment)
+
+    @property
+    def raw_product_bhdrs(self):
+        """Returns `raw_product_bhdrs` dictionary."""
+        return self._raw_product_bhdrs
+
+    def decode_data(self, data, prod):
+        """Decode data according given prod-dict.
+
+        Parameters
+        ----------
+        data : :py:class:`numpy:numpy.ndarray`
+            data to decode
+        prod : dict
+            dictionary holding decoding information
+
+        Returns
+        -------
+        data : :py:class:`numpy:numpy.ndarray`
+            decoded data
+
+        """
+        if self._rawdata:
+            return data
+        kw = {}
+        if prod["func"]:
+            try:
+                kw.update(prod["fkw"])
+            except KeyError:
+                pass
+            if get_dtype_size(prod["dtype"]) == 1:
+                dtype = f"(2,) {prod['dtype']}"
+            else:
+                dtype = f"{prod['dtype']}"
+            try:
+                rays, bins = data.shape
+                data = data.view(dtype).reshape(rays, -1)[:, :bins]
+            except ValueError:
+                data = data.view(dtype)
+            if prod["func"] in [decode_vel, decode_width, decode_kdp]:
+                wavelength = self.product_hdr["product_end"]["wavelength"]
+                if prod["func"] == decode_kdp:
+                    kw.update({"wavelength": wavelength / 100})
+                    return prod["func"](data, **kw)
+
+                prf = self.product_hdr["product_end"]["prf"]
+                nyquist = wavelength * prf / (10000.0 * 4.0)
+                if prod["func"] == decode_vel:
+                    nyquist *= (
+                        self.ingest_header["task_configuration"]["task_dsp_info"][
+                            "multi_prf_mode_flag"
+                        ]
+                        + 1
+                    )
+                kw.update({"nyquist": nyquist})
+
+            return prod["func"](data, **kw)
+        else:
+            return data
+
+    def skip_from_record(self, words, dtype):
+        """Only move filepointer.
+
+        Parameters
+        ----------
+        words : int
+            Number of data words to skip.
+        dtype : str
+            dtype string specifying data format.
+        """
+        width = get_dtype_size(dtype)
+        size = words * width
+        remain = RECORD_BYTES - self.rh.pos
+        remain -= size
+        if remain >= 0:
+            self.rh.pos += size
+        size = -remain
+        while size > 0:
+            self.init_next_record()
+            self.get_raw_prod_bhdr()
+            remain = RECORD_BYTES - self.rh.pos
+            remain -= size
+            if remain >= 0:
+                self.rh.pos += size
+            size = -remain
 
     def get_moment(self, sweep_number, moment):
         """Load a single moment of a given sweep.
@@ -3592,100 +3620,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             sweep_data["rbins"] = raw_data[:, 4]
             sweep_data["dtime"] = raw_data[:, 5]
 
-    def get_sweep(self, sweep_number, moments):
-        """Load a single sweep.
-
-        Parameters
-        ----------
-        sweep_number : int
-            Sweep number.
-        moments : list of strings
-            Data Types to retrieve.
-
-        """
-        sweep = self.data[sweep_number]
-
-        # get selected data type names
-        selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
-
-        for moment in selected:
-            self.get_moment(sweep_number, moment)
-
-    def decode_data(self, data, prod):
-        """Decode data according given prod-dict.
-
-        Parameters
-        ----------
-        data : :py:class:`numpy:numpy.ndarray`
-            data to decode
-        prod : dict
-            dictionary holding decoding information
-
-        Returns
-        -------
-        data : :py:class:`numpy:numpy.ndarray`
-            decoded data
-
-        """
-        if self._rawdata:
-            return data
-        kw = {}
-        if prod["func"]:
-            try:
-                kw.update(prod["fkw"])
-            except KeyError:
-                pass
-            if get_dtype_size(prod["dtype"]) == 1:
-                dtype = f"(2,) {prod['dtype']}"
-            else:
-                dtype = f"{prod['dtype']}"
-            try:
-                rays, bins = data.shape
-                data = data.view(dtype).reshape(rays, -1)[:, :bins]
-            except ValueError:
-                data = data.view(dtype)
-            if prod["func"] in [decode_vel, decode_width, decode_kdp]:
-                wavelength = self.product_hdr["product_end"]["wavelength"]
-                if prod["func"] == decode_kdp:
-                    kw.update({"wavelength": wavelength / 100})
-                    return prod["func"](data, **kw)
-
-                prf = self.product_hdr["product_end"]["prf"]
-                nyquist = wavelength * prf / (10000.0 * 4.0)
-                if prod["func"] == decode_vel:
-                    nyquist *= (
-                        self.ingest_header["task_configuration"]["task_dsp_info"][
-                            "multi_prf_mode_flag"
-                        ]
-                        + 1
-                    )
-                kw.update({"nyquist": nyquist})
-
-            return prod["func"](data, **kw)
-        else:
-            return data
-
-    def get_data(self):
-        """Load all sweeps from file."""
-        dt_names = self.data_types  # [d['name'] for d in self.data_types]
-        rsweeps = range(1, self.nsweeps + 1)
-
-        loaddata = self.loaddata
-        try:
-            sweep = loaddata.copy().pop("sweep", rsweeps)
-            moment = loaddata.copy().pop("moment", dt_names)
-        except AttributeError:
-            sweep = rsweeps
-            moment = dt_names
-
-        self.init_record(1)
-        for num, sw in self.data.items():
-            if num not in sweep:
-                continue
-            self.init_record(sw["record_number"])
-            self.rh.pos = sw["first_ray_byte_offset"]
-            self.get_sweep(num, moment)
-
     def get_data_headers(self):
         """Load all sweep's `ingest_data_header` from file.
 
@@ -3717,36 +3651,102 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 sweep["first_ray_byte_offset"] = self.rh.pos
                 self._data[current_sweep] = sweep
 
-    @property
-    def site_coords(self):
-        """Return Radar Location Tuple"""
-        ing_conf = self.ingest_header["ingest_configuration"]
-        lon = ing_conf["longitude_radar"]
-        lat = ing_conf["latitude_radar"]
-        lon = lon if lon <= 180 else lon - 360
-        # todo: is this correct for southern latitudes?
-        lat = lat if lat <= 180 else lon - 360
+    def get_sweep(self, sweep_number, moments):
+        """Load a single sweep.
 
-        return (
-            lon,
-            lat,
-            ing_conf["altitude_radar"] / 100.0,
-        )
+        Parameters
+        ----------
+        sweep_number : int
+            Sweep number.
+        moments : list of strings
+            Data Types to retrieve.
 
-    @property
-    def scan_mode(self):
-        """Return Antenna Scan Mode"""
-        task_conf = self.ingest_header["task_configuration"]
-        scan_info = task_conf["task_scan_info"]
-        return scan_info["antenna_scan_mode"]
+        """
+        sweep = self.data[sweep_number]
 
-    @property
-    def first_dimension(self):
-        """Returns first dimension"""
-        if self.scan_mode == 2:
-            return "elevation"
-        else:
-            return "azimuth"
+        # get selected data type names
+        selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
+
+        for moment in selected:
+            self.get_moment(sweep_number, moment)
+
+    def get_ingest_data_headers(self):
+        """Read and return ingest data headers."""
+        ingest_data_hdrs = OrderedDict()
+        for i, dn in enumerate(self.data_types):
+            ingest_data_hdrs[dn] = _unpack_dictionary(
+                self._rh.read(LEN_INGEST_DATA_HEADER, width=1),
+                INGEST_DATA_HEADER,
+                self._rawdata,
+            )
+
+        return ingest_data_hdrs
+
+    def get_compression_code(self):
+        """Read and return data compression code.
+
+        Returns
+        -------
+        cmp_msb : bool
+            True, if MSB is set.
+        cmp_val : int
+            Value of data compression code.
+        """
+        cmp_val = self.read_from_record(1, "int16")[0]
+        cmp_msb = np.sign(cmp_val) == -1
+        if cmp_msb:
+            # prevent OverflowError in numpy 2
+            cmp_val = cmp_val + 32767 + 1
+        if self._debug:
+            print(
+                "--- Sub CMP Code:",
+                cmp_msb,
+                cmp_val,
+                self._rh.recpos - 1,
+                self._rh.recpos,
+            )
+        return cmp_msb, cmp_val
+
+    def __init__(self, filename, **kwargs):
+        super().__init__(filename, **kwargs)
+
+        self.check_product_identifier()
+
+        self.init_record(1)
+        self.get_header(IrisIngestHeader)
+
+        # get RAW file specifics
+        self._raw_product_bhdrs = []
+        self._data = OrderedDict()
+        # get data headers in any case
+        self.get_data_headers()
+        if self.loaddata:
+            self.get_data()
+
+    def read_from_record(self, words, dtype):
+        """Read from record/file.
+
+        Parameters
+        ----------
+        words : int
+            Number of data words to read.
+        dtype : str
+            dtype string specifying data format.
+        Returns
+        -------
+        data : array-like
+            numpy array of data
+        """
+        width = get_dtype_size(dtype)
+        data = self.array_from_record(words, width, dtype)
+        words -= len(data)
+        while words > 0:
+            self.init_next_record()
+            self.raw_product_bhdrs.append(self.get_raw_prod_bhdr())
+            next_data = self.array_from_record(words, width, dtype)
+            data = np.append(data, next_data)
+            words -= len(next_data)
+        return data
 
 
 class IrisArrayWrapper(BackendArray):
