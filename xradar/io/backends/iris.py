@@ -260,8 +260,6 @@ def decode_time(data):
             seconds=time["seconds"],
             milliseconds=ms,
         )
-        if utc:
-            t = t.replace(tzinfo=dt.timezone.utc)
         return t
     except ValueError:
         return None
