@@ -165,19 +165,12 @@ def _convert_to_hours_minutes_seconds(decimal_hour, initial_time):
 
 
 def _hpl2dict(file_buf):
-    # import hpl files into intercal storage
-    lines = file_buf.readlines()
-
-    # write lines into Dictionary
-    data_temp = dict()
 
     header_n = 17  # length of header
     data_temp["filename"] = lines[0].split()[-1]
     data_temp["system_id"] = int(lines[1].split()[-1])
     data_temp["number_of_gates"] = int(lines[2].split()[-1])
     data_temp["range_gate_length_m"] = float(lines[3].split()[-1])
-    data_temp["gate_length_pts"] = int(lines[4].split()[-1])
-    data_temp["pulses_per_ray"] = int(lines[5].split()[-1])
     data_temp["number_of_waypoints_in_file"] = int(lines[6].split()[-1])
     rays_n = (len(lines) - header_n) / (data_temp["number_of_gates"] + 1)
 
@@ -198,16 +191,11 @@ def _hpl2dict(file_buf):
     data_temp["center_of_gates"] = (data_temp["range_gates"] + 0.5) * data_temp[
         "range_gate_length_m"
     ]
-
-    # dimensions of data set
-    gates_n = data_temp["number_of_gates"]
     rays_n = data_temp["no_of_rays_in_file"]
 
     # item of measurement variables are predefined as symetric numpy arrays filled with NaN values
     data_temp["radial_velocity"] = np.full([gates_n, rays_n], np.nan)  # m s-1
     data_temp["intensity"] = np.full([gates_n, rays_n], np.nan)  # SNR+1
-    data_temp["beta"] = np.full([gates_n, rays_n], np.nan)  # m-1 sr-1
-    data_temp["spectral_width"] = np.full([gates_n, rays_n], np.nan)
     data_temp["elevation"] = np.full(rays_n, np.nan)  # degrees
     data_temp["azimuth"] = np.full(rays_n, np.nan)  # degrees
     data_temp["decimal_time"] = np.full(rays_n, np.nan)  # hours
@@ -229,14 +217,11 @@ def _hpl2dict(file_buf):
             lines[header_n + (ri * gates_n) + ri].split(), dtype=float
         )
         data_temp["decimal_time"][ri] = header_temp[0]
-        data_temp["azimuth"][ri] = header_temp[1]
         data_temp["elevation"][ri] = header_temp[2]
-        data_temp["pitch"][ri] = header_temp[3]
         data_temp["roll"][ri] = header_temp[4]
         for gi in range(0, gates_n):  # loop range gates
             line_temp = np.asarray(lines_temp[gi].split(), dtype=float)
             data_temp["radial_velocity"][gi, ri] = line_temp[1]
-            data_temp["intensity"][gi, ri] = line_temp[2]
             data_temp["beta"][gi, ri] = line_temp[3]
             if line_temp.size > 4:
                 data_temp["spectral_width"][gi, ri] = line_temp[4]
