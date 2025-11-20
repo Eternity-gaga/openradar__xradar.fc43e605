@@ -315,9 +315,22 @@ class GamicStore(AbstractDataStore):
             return _GamicH5NetCDFMetadata(root, self._group.lstrip("/"))
 
     def _acquire(self, needs_lock=True):
+        """Acquire the file handle from the manager with optional locking.
+    
+        Parameters
+        ----------
+        needs_lock : bool, optional
+            Whether to use locking when acquiring the file handle, by default True
+    
+        Returns
+        -------
+        h5netcdf.Group
+            The requested group from the HDF5 file
+        """
         with self._manager.acquire_context(needs_lock) as root:
-            ds = root[self._group.lstrip("/")]
-        return ds
+            if not self._group:
+                return root
+            return root[self._group]
 
     @property
     def ds(self):
