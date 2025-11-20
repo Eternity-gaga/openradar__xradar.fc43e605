@@ -39,15 +39,6 @@ import numpy as np
 
 
 def _write_odim(source, destination):
-    """Writes ODIM_H5 Attributes.
-
-    Parameters
-    ----------
-    source : dict
-        Attributes to write
-    destination : handle
-        h5py-group handle
-    """
     for key, value in source.items():
         if key in destination.attrs:
             continue
@@ -58,6 +49,15 @@ def _write_odim(source, destination):
             destination.attrs.create(key, value, dtype=H5T_C_S1_NEW)
         else:
             destination.attrs[key] = value
+    """Writes ODIM_H5 Attributes.
+
+    Parameters
+    ----------
+    source : dict
+        Attributes to write
+    destination : handle
+        h5py-group handle
+    """
 
 
 def _write_odim_dataspace(source, destination, compression, compression_opts):
