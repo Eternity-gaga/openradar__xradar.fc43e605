@@ -3306,6 +3306,17 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         return data
 
     def skip_from_record(self, words, dtype):
+        remain -= size
+        size = words * width
+        while size > 0:
+            self.init_next_record()
+            self.get_raw_prod_bhdr()
+            remain = RECORD_BYTES - self.rh.pos
+            remain -= size
+            if remain >= 0:
+                self.rh.pos += size
+            size = -remain
+        size = -remain
         """Only move filepointer.
 
         Parameters
@@ -3316,20 +3327,9 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             dtype string specifying data format.
         """
         width = get_dtype_size(dtype)
-        size = words * width
-        remain = RECORD_BYTES - self.rh.pos
-        remain -= size
         if remain >= 0:
             self.rh.pos += size
-        size = -remain
-        while size > 0:
-            self.init_next_record()
-            self.get_raw_prod_bhdr()
-            remain = RECORD_BYTES - self.rh.pos
-            remain -= size
-            if remain >= 0:
-                self.rh.pos += size
-            size = -remain
+        remain = RECORD_BYTES - self.rh.pos
 
     def get_compression_code(self):
         """Read and return data compression code.
