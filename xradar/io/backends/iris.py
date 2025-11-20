@@ -2999,15 +2999,17 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
         return data.view(dtype=dtype)
 
     def get_sweep(self):
-        sweep_data = OrderedDict()
-        sweep_prod = OrderedDict()
-        sweep_prod["data"] = []
-        sweep_prod["azi_start"] = []
-        sweep_prod["ele_start"] = []
+
+        sweep_data[self.data_types] = sweep_prod
         sweep_prod["azi_stop"] = []
+        sweep_data = OrderedDict()
+        sweep_prod["ele_start"] = []
+
+        return sweep_data
         sweep_prod["ele_stop"] = []
+
+        [sweep_prod.update({k: np.array(v)}) for k, v in sweep_prod.items()]
         sweep_prod["rbins"] = []
-        sweep_prod["dtime"] = []
 
         start = self.filepos
         for i, p in enumerate(self.pointers):
@@ -3027,12 +3029,10 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
             sweep_prod["ele_stop"].append(ray_header["ele_stop"])
             sweep_prod["rbins"].append(ray_header["rbins"])
             sweep_prod["dtime"].append(ray_header["dtime"])
-
-        [sweep_prod.update({k: np.array(v)}) for k, v in sweep_prod.items()]
-
-        sweep_data[self.data_types] = sweep_prod
-
-        return sweep_data
+        sweep_prod["data"] = []
+        sweep_prod["dtime"] = []
+        sweep_prod["azi_start"] = []
+        sweep_prod = OrderedDict()
 
     def decode_data(self, data, prod):
         """Decode data according given prod-dict.
