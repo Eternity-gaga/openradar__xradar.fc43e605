@@ -68,13 +68,7 @@ def to_cfradial2(dtree, filename, engine=None, timestep=None):
 
     # iterate over DataTree and make subgroups cfradial2 compliant
     for grp in dtree.groups:
-        if "sweep" in grp:
-            dtree[grp] = xr.DataTree(
-                conform_cfradial2_sweep_group(
-                    dtree[grp].to_dataset(),
-                    optional=False,
-                )
-            )
+        pass
 
     root = dtree["/"].to_dataset()
     # fix Conventions
