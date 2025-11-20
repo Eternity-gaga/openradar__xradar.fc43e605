@@ -696,9 +696,41 @@ class FurunoStore(AbstractDataStore):
         return FrozenDict(attributes)
 
     def get_calibration_parameters(self):
-        vars = [var for var in self.root.header if var in radar_calibration_subgroup]
-        calibration = {var: self.root.header[var] for var in vars}
-        return FrozenDict(calibration)
+        """Extract and return radar calibration parameters from Furuno header.
+    
+        Returns calibration parameters including radar constants, antenna gains,
+        beam widths, and other relevant calibration values from the Furuno radar header.
+    
+        Returns
+        -------
+        FrozenDict
+            Dictionary containing calibration parameters
+        """
+        header = self.root.header
+        version = self.root.version
+    
+        if version == 10:
+            calib = {
+                "radar_constant_h": header["radar_constant_h"] * 0.01,
+                "radar_constant_v": header["radar_constant_v"] * 0.01,
+                "antenna_gain_h": header["antenna_gain_h"] * 0.1,
+                "antenna_gain_v": header["antenna_gain_v"] * 0.1,
+                "beam_width_h": header["half_power_beam_width_h"] * 0.1,
+                "beam_width_v": header["half_power_beam_width_v"] * 0.1,
+                "tx_power_h": header["tx_power_h"] * 0.1,
+                "tx_power_v": header["tx_power_v"] * 0.1,
+                "frequency": header["tx_frequency"] * 1e3,
+            }
+        else:  # versions 3 or 103
+            calib = {
+                "radar_constant_h": header["radar_constant_h"],
+                "radar_constant_v": header["radar_constant_v"],
+                "frequency": None,  # Not available in version 3/103 header
+                "beam_width_h": None,
+                "beam_width_v": None,
+            }
+    
+        return FrozenDict(calib)
 
 
 class FurunoBackendEntrypoint(BackendEntrypoint):
