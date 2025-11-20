@@ -3776,14 +3776,6 @@ class IrisArrayWrapper(BackendArray):
             self.dtype = np.dtype("O")
         if name in ["azimuth", "elevation"]:
             self.shape = (nrays,)
-        elif name == "dtime":
-            self.shape = (nrays,)
-            self.dtype = np.dtype("uint16")
-        elif name == "dtime_ms":
-            self.shape = (nrays,)
-            self.dtype = np.dtype("int32")
-        else:
-            self.shape = (nrays, nbins)
 
     def _getitem(self, key):
         # read the data and put it into dict
