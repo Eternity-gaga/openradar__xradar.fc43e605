@@ -288,7 +288,25 @@ class _H5NetCDFMetadata:
 
     @property
     def site_coords(self):
-        return self._get_site_coords()
+        """Return dictionary of site coordinate Variables.
+    
+        Returns
+        -------
+        dict
+            Dictionary containing:
+            - longitude: Variable with site longitude
+            - latitude: Variable with site latitude  
+            - altitude: Variable with site altitude
+        """
+        lon = self._root["where"].attrs["lon"]
+        lat = self._root["where"].attrs["lat"]
+        alt = self._root["where"].attrs["height"]
+    
+        return {
+            "longitude": Variable((), lon, get_longitude_attrs()),
+            "latitude": Variable((), lat, get_latitude_attrs()),
+            "altitude": Variable((), alt, get_altitude_attrs())
+        }
 
     @property
     def how(self):
