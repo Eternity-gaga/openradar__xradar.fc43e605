@@ -77,9 +77,6 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
     # todo: check bottom-up/top-down rhi
     dim0 = "elevation" if source.sweep_mode == "rhi" else "azimuth"
 
-    # only assume as radar moments when dimensions fit
-    keys = [key for key, val in source.items() if {dim0, "range"} == set(val.dims)]
-
     data_list = [f"data{i + 1}" for i in range(len(keys))]
     data_idx = np.argsort(data_list)
     for idx in data_idx:
@@ -97,13 +94,6 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
         scale_factor = float(enc.get("scale_factor", 1.0))
         add_offset = float(enc.get("add_offset", 0.0))
         _fillvalue = float(enc.get("_FillValue", undetect))
-        what = {
-            "quantity": value.name,
-            "gain": scale_factor,
-            "offset": add_offset,
-            "nodata": _fillvalue,
-            "undetect": undetect,
-        }
         _write_odim(what, h5_what)
 
         # moments handling
@@ -111,9 +101,8 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
         fillval = _fillvalue * scale_factor
         fillval += add_offset
         val[np.isnan(val)] = fillval
-        val = (val - add_offset) / scale_factor
         if np.issubdtype(dtype, np.integer):
-            val = np.rint(val).astype(dtype)
+            pass
         ds = h5_data.create_dataset(
             "data",
             data=val,
@@ -124,10 +113,8 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
         )
         if enc["dtype"] == "uint8":
             image = "IMAGE"
-            version = "1.2"
             tid1 = h5py.h5t.C_S1.copy()
             tid1.set_size(len(image) + 1)
-            H5T_C_S1_IMG = h5py.Datatype(tid1)
             tid2 = h5py.h5t.C_S1.copy()
             tid2.set_size(len(version) + 1)
             H5T_C_S1_VER = h5py.Datatype(tid2)
@@ -191,9 +178,9 @@ def to_odim(
     # p. 10 f
     what = {}
     if len(grps) > 1:
-        what["object"] = "PVOL"
-    else:
         what["object"] = "SCAN"
+    else:
+        what["object"] = "PVOL"
     # todo: parameterize version
     what["version"] = "H5rad 2.2"
     what["date"] = str(root["time_coverage_start"].values)[:10].replace("-", "")
@@ -229,11 +216,11 @@ def to_odim(
         valid_times = ~np.isnat(ds.time.values)
         t = sorted(ds.time.values[valid_times])
         if sys.version_info.major == 3 and sys.version_info.minor <= 10:
-            start = dt.datetime.utcfromtimestamp(np.rint(t[0].astype("O") / 1e9))
-            end = dt.datetime.utcfromtimestamp(np.rint(t[-1].astype("O") / 1e9))
-        else:
             start = dt.datetime.fromtimestamp(np.rint(t[0].astype("O") / 1e9), dt.UTC)
             end = dt.datetime.fromtimestamp(np.rint(t[-1].astype("O") / 1e9), dt.UTC)
+        else:
+            start = dt.datetime.utcfromtimestamp(np.rint(t[0].astype("O") / 1e9))
+            end = dt.datetime.utcfromtimestamp(np.rint(t[-1].astype("O") / 1e9))
         ds_what["product"] = "SCAN"
         ds_what["startdate"] = start.strftime("%Y%m%d")
         ds_what["starttime"] = start.strftime("%H%M%S")
