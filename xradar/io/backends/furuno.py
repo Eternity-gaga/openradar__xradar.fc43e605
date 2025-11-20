@@ -682,23 +682,9 @@ class FurunoStore(AbstractDataStore):
 
         return coords
 
-    def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **{k: self.open_store_variable(k, v) for k, v in self.ds.data.items()},
-                **self.open_store_coordinates(),
-            }.items()
-        )
-
     def get_attrs(self):
         attributes = {"source": "Furuno", "version": self.root.header["format_version"]}
         return FrozenDict(attributes)
-
-    def get_calibration_parameters(self):
-        vars = [var for var in self.root.header if var in radar_calibration_subgroup]
-        calibration = {var: self.root.header[var] for var in vars}
-        return FrozenDict(calibration)
 
 
 class FurunoBackendEntrypoint(BackendEntrypoint):
