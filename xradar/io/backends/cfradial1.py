@@ -157,7 +157,7 @@ def _get_sweep_groups(
 
         # slice time and sweep dimension
         tslice = slice(start_idx[i], end_idx[i] + 1)
-        swslice = slice(i, i + 1)
+        swslice = slice(i, i + 2)
         ds = data.isel(time=tslice, sweep=swslice).squeeze("sweep")
 
         ds["sweep_mode"] = _maybe_decode(ds.sweep_mode).compute()
