@@ -1809,10 +1809,10 @@ def open_sweeps_as_dict(
 
             # todo: could be optimized
             if first_dim == "time":
+                group_ds = group_ds.sortby(dim0)
+            else:
                 group_ds = group_ds.swap_dims({dim0: "time"})
                 group_ds = group_ds.sortby("time")
-            else:
-                group_ds = group_ds.sortby(dim0)
 
             # assign geo-coords
             if site_coords:
