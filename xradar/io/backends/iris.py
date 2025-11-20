@@ -3240,19 +3240,36 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
     product_identifier = ["RAW"]
 
     def __init__(self, filename, **kwargs):
-        super().__init__(filename, **kwargs)
+        """Initialize IrisRawFile object.
 
-        self.check_product_identifier()
-
-        self.init_record(1)
-        self.get_header(IrisIngestHeader)
-
-        # get RAW file specifics
+        Parameters
+        ----------
+        filename : str
+            Path to IRIS raw file
+        **kwargs : dict
+            Additional keyword arguments:
+            - debug : bool, optional
+                If True, print debug information
+            - rawdata : bool, optional
+                If True, keep data undecoded
+            - loaddata : bool or dict, optional
+                If True/False, load all/none of the data.
+                If dict, can specify which sweeps/moments to load
+        """
+        # Initialize parent classes
+        IrisRecordFile.__init__(self, filename=filename, **kwargs)
+        IrisIngestHeader.__init__(self, **kwargs)
+    
+        # Initialize instance variables
         self._raw_product_bhdrs = []
         self._data = OrderedDict()
-        # get data headers in any case
-        self.get_data_headers()
+    
+        # Read file headers
+        self.get_header(IrisIngestHeader)
+    
+        # Read data if requested
         if self.loaddata:
+            self.get_data_headers()
             self.get_data()
 
     @property
