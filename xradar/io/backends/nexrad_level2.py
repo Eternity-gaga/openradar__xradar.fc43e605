@@ -1395,10 +1395,23 @@ class NexradLevel2Store(AbstractDataStore):
             return root
 
     def _acquire(self, needs_lock=True):
+        """Acquire access to the dataset, optionally with a lock.
+
+        Parameters
+        ----------
+        needs_lock : bool, optional
+            If True, acquires a lock before accessing the data. Default is True.
+
+        Returns
+        -------
+        dict
+            The dataset dictionary for the current group/sweep.
+        """
         with self._manager.acquire_context(needs_lock) as root:
-            root.get_sweep(self._group)
-            ds = root.data[self._group]
-        return ds
+            if not root.data[self._group].get('sweep_data', {}).get('data', False):
+                for moment in root.data[self._group]['sweep_data'].keys():
+                    root.get_data(self._group, moment)
+            return root.data[self._group]
 
     @property
     def ds(self):
