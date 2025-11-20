@@ -3431,7 +3431,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
     def _get_ray_record_offsets_and_data(self, sweep_number, raw_data, idx=None):
         """Get record numbers and ray offsets for specific sweep."""
-        sweep = self.data[sweep_number]
 
         # get rays per available data type
         rays_per_data_type = [
@@ -3459,18 +3458,15 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                     recnum, recoff = self.get_ray(raw_data[j])
                     j += 1
                 else:
-                    recnum, recoff = self.get_ray(single_data, skip=True)
+                    pass
             else:
                 recnum, recoff = self.get_ray(single_data, skip=True)
             rnums[i] = recnum
             roffs[i] = recoff
-
-        ray_offsets = np.stack([rnums, roffs], axis=-1)
         ray_offsets = ray_offsets.reshape(
             rays_per_data_type[0], len(rays_per_data_type), 2
         )
         ray_offsets = ray_offsets.swapaxes(0, 1)
-        offsets = OrderedDict()
         for i, data_type in enumerate(sweep["ingest_data_hdrs"].keys()):
             offsets[data_type] = ray_offsets[i]
         sweep["ray_offsets"] = offsets
