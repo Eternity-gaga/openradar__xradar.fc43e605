@@ -293,9 +293,6 @@ class NEXRADRecordFile(NEXRADFile):
             ldm = get_ldm(recnum)
             # get uncompressed ldm record
             if self._ldm.get(ldm, None) is None:
-                # otherwise extract wanted ldm compressed record
-                if ldm >= len(self.bz2_record_indices):
-                    return False
                 start = self.bz2_record_indices[ldm]
                 size = self._fh[start : start + 4].view(dtype=">u4")[0]
                 self._fp.seek(start + 4)
@@ -311,22 +308,7 @@ class NEXRADRecordFile(NEXRADFile):
                 start += 24
             stop = start + RECORD_BYTES
         else:
-            if self.is_compressed:
-                # get index into current compressed ldm record
-                rnum = (recnum - 134) % 120
-                start = self.record_size + self.filepos if rnum else 0
-                buf = self._ldm[ldm][start + 12 : start + 12 + LEN_MSG_HEADER]
-                size = self.get_end(buf)
-                if not size:
-                    return False
-                stop = start + size
-            else:
-                start = self.record_size + self.filepos
-                buf = self.fh[start + 12 : start + 12 + LEN_MSG_HEADER]
-                size = self.get_end(buf)
-                if not size:
-                    return False
-                stop = start + size
+            pass
         self.record_number = recnum
         self.record_size = stop - start
         if self.is_compressed:
