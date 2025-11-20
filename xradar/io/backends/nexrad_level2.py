@@ -207,8 +207,7 @@ class NEXRADFile:
     @property
     def is_compressed(self):
         """File contains bz2 compressed data."""
-        size = self._fh[24:28].view(dtype=">u4")[0]
-        return size > 0
+        return len(self.bz2_record_indices) > 0
 
     def close(self):
         if self._fp is not None:
