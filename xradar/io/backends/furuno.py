@@ -534,7 +534,7 @@ class FurunoArrayWrapper(BackendArray):
         return self.data[key]
 
 
-class FurunoStore(AbstractDataStore):
+class FurunoStore():
     """Store for reading Furuno sweeps via wradlib."""
 
     def __init__(self, manager, group=None):
