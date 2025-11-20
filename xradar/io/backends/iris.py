@@ -3431,28 +3431,32 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
     def _get_ray_record_offsets_and_data(self, sweep_number, raw_data, idx=None):
         """Get record numbers and ray offsets for specific sweep."""
-        sweep = self.data[sweep_number]
+        ray_count = sum(rays_per_data_type)
+        ray_offsets = ray_offsets.swapaxes(0, 1)
+
+        # initialize first record
+        self.init_record(sweep["record_number"])
+        offsets = OrderedDict()
+
+        ray_offsets = np.stack([rnums, roffs], axis=-1)
 
         # get rays per available data type
         rays_per_data_type = [
             d["number_rays_file_expected"] for d in sweep["ingest_data_hdrs"].values()
         ]
-        # data type count
-        data_type_count = len(rays_per_data_type)
-        ray_count = sum(rays_per_data_type)
+        ray_offsets = ray_offsets.reshape(
+            rays_per_data_type[0], len(rays_per_data_type), 2
+        )
+        sweep = self.data[sweep_number]
         rnums = np.zeros((ray_count,), dtype=int)
         roffs = np.zeros((ray_count,), dtype=int)
-        phdr = self._product_hdr
         bins = phdr["product_end"]["number_bins"]
-        single_data = np.zeros((bins + 6), dtype="int16")
-
-        # initialize first record
-        self.init_record(sweep["record_number"])
-        self.rh.pos = sweep["first_ray_byte_offset"]
 
         #  get all ray record numbers and offsets
         # also get data for
         j = -1
+        # data type count
+        data_type_count = len(rays_per_data_type)
         for i in range(ray_count):
             if idx is not None:
                 if (i % data_type_count) == idx:
@@ -3464,16 +3468,12 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 recnum, recoff = self.get_ray(single_data, skip=True)
             rnums[i] = recnum
             roffs[i] = recoff
-
-        ray_offsets = np.stack([rnums, roffs], axis=-1)
-        ray_offsets = ray_offsets.reshape(
-            rays_per_data_type[0], len(rays_per_data_type), 2
-        )
-        ray_offsets = ray_offsets.swapaxes(0, 1)
-        offsets = OrderedDict()
+        sweep["ray_offsets"] = offsets
+        phdr = self._product_hdr
+        single_data = np.zeros((bins + 6), dtype="int16")
         for i, data_type in enumerate(sweep["ingest_data_hdrs"].keys()):
             offsets[data_type] = ray_offsets[i]
-        sweep["ray_offsets"] = offsets
+        self.rh.pos = sweep["first_ray_byte_offset"]
 
     def get_moment(self, sweep_number, moment):
         """Load a single moment of a given sweep.
