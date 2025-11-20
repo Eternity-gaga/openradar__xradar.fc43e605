@@ -2914,6 +2914,11 @@ class IrisFile(IrisFileBase, IrisStructureHeader):
 
     @property
     def filepos(self):
+        """Returns current byte offset in the file.
+
+        This property tracks the current read position within the IRIS file.
+        It can be both read (to get current position) and set (to change position).
+        """
         return self._filepos
 
     @filepos.setter
