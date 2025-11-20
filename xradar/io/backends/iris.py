@@ -310,6 +310,18 @@ UINT16_T = {"fmt": "H"}
 
 
 def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
+    fmt = f"{byte_order}"
+    for k, v in dictionary.items():
+        try:
+            fmt += v["fmt"]
+        except KeyError:
+            # remember sub-structures
+            if retsub:
+                sub[k] = v
+            if "size" in v:
+                fmt += v["size"]
+            else:
+                fmt += f"{struct.calcsize(_get_fmt_string(v))}s"
     """Get Format String from given dictionary.
 
     Parameters
@@ -326,24 +338,12 @@ def _get_fmt_string(dictionary, retsub=False, byte_order="<"):
     sub : dict
         Dictionary containing substructure
     """
-    fmt = f"{byte_order}"
-    if retsub:
-        sub = OrderedDict()
-    for k, v in dictionary.items():
-        try:
-            fmt += v["fmt"]
-        except KeyError:
-            # remember sub-structures
-            if retsub:
-                sub[k] = v
-            if "size" in v:
-                fmt += v["size"]
-            else:
-                fmt += f"{struct.calcsize(_get_fmt_string(v))}s"
     if retsub:
         return fmt, sub
     else:
         return fmt
+    if retsub:
+        sub = OrderedDict()
 
 
 def _get_struct_dtype(dictionary):
