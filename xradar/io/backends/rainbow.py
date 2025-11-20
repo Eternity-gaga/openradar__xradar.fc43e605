@@ -575,12 +575,35 @@ class RainbowArrayWrapper(BackendArray):
         self.blobid = int(var["@blobid"])
 
     def _getitem(self, key):
-        # read the data and put it into dict
-        self.datastore.root.get_blob(self.blobid, self.datastore._group)
-        if isinstance(self.name, int):
-            return self.datastore.ds["slicedata"]["rayinfo"][self.name]["data"][key]
-        else:
-            return self.datastore.ds["slicedata"]["rawdata"]["data"][key]
+        """Get item from Rainbow data array with proper scaling.
+
+        Parameters
+        ----------
+        key : tuple
+            Index/slice to extract from the array
+
+        Returns
+        -------
+        array : numpy.ndarray
+            The requested slice of data with proper scaling applied
+        """
+        # Get the blob data from the datastore
+        with self.datastore._manager.acquire_context(False) as root:
+            blob = next(filter(lambda x: int(x["@blobid"]) == self.blobid, root.blobs[self.datastore._group][0]))
+            if "data" not in blob:
+                root.get_blob(self.blobid, self.datastore._group)
+            data = blob["data"]
+    
+        # Reshape if needed (for 2D data)
+        if len(self.shape) == 2:
+            data = data.reshape(self.shape)
+    
+        # Apply scaling if this is moment data (not angles)
+        if hasattr(self, 'scale_factor') and hasattr(self, 'add_offset'):
+            data = data * self.scale_factor + self.add_offset
+    
+        # Return the requested slice
+        return data[key]
 
     def __getitem__(self, key):
         return indexing.explicit_indexing_adapter(
