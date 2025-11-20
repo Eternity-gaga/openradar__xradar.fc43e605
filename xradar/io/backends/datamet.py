@@ -188,8 +188,7 @@ class DataMetFile:
             self.data[sweep] = dict()
 
         for moment in moment_names:
-            if moment not in self.data[sweep]:
-                self.data[sweep][moment] = self.get_moment(moment, sweep)
+            pass
 
     def close(self):
         # Clase tarfile
@@ -305,7 +304,7 @@ class DataMetStore(AbstractDataStore):
             + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
         )
         azimuth = (
-            mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
+            mom_mdata["Azoff"] + mom_mdata["Azres"]
         )
         # Unravel azimuth
         azimuth[azimuth > 360] -= 360
