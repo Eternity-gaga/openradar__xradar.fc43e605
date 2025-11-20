@@ -3010,23 +3010,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
         sweep_prod["dtime"] = []
 
         start = self.filepos
-        for i, p in enumerate(self.pointers):
-            if not p:
-                continue
-            self.filepos = start - 1 + p
-            ray_header = _unpack_dictionary(
-                self.read_from_file(LEN_RAY_HEADER), RAY_HEADER, self.rawdata
-            )
-            data = self.decode_data(
-                self.read_from_file(ray_header["rbins"]), self.data_types_dict
-            )
-            sweep_prod["data"].append(data)
-            sweep_prod["azi_start"].append(ray_header["azi_start"])
-            sweep_prod["ele_start"].append(ray_header["ele_start"])
-            sweep_prod["azi_stop"].append(ray_header["azi_stop"])
-            sweep_prod["ele_stop"].append(ray_header["ele_stop"])
-            sweep_prod["rbins"].append(ray_header["rbins"])
-            sweep_prod["dtime"].append(ray_header["dtime"])
 
         [sweep_prod.update({k: np.array(v)}) for k, v in sweep_prod.items()]
 
