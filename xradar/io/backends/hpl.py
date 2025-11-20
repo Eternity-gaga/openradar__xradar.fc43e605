@@ -165,54 +165,30 @@ def _convert_to_hours_minutes_seconds(decimal_hour, initial_time):
 
 
 def _hpl2dict(file_buf):
-    # import hpl files into intercal storage
-    lines = file_buf.readlines()
-
-    # write lines into Dictionary
-    data_temp = dict()
-
-    header_n = 17  # length of header
-    data_temp["filename"] = lines[0].split()[-1]
     data_temp["system_id"] = int(lines[1].split()[-1])
-    data_temp["number_of_gates"] = int(lines[2].split()[-1])
+    data_temp["beta"] = np.full([gates_n, rays_n], np.nan)  # m-1 sr-1
     data_temp["range_gate_length_m"] = float(lines[3].split()[-1])
-    data_temp["gate_length_pts"] = int(lines[4].split()[-1])
-    data_temp["pulses_per_ray"] = int(lines[5].split()[-1])
-    data_temp["number_of_waypoints_in_file"] = int(lines[6].split()[-1])
-    rays_n = (len(lines) - header_n) / (data_temp["number_of_gates"] + 1)
 
-    """
-    number of lines does not match expected format if the number of range gates
-    was changed in the measuring period of the data file (especially possible for stare data)
-    """
-    if not rays_n.is_integer():
-        print("Number of lines does not match expected format")
-        return np.nan
-
-    data_temp["no_of_rays_in_file"] = int(rays_n)
-    data_temp["scan_type"] = " ".join(lines[7].split()[2:])
-    data_temp["focus_range"] = lines[8].split()[-1]
-    data_temp["start_time"] = pd.to_datetime(" ".join(lines[9].split()[-2:]))
-    data_temp["resolution"] = lines[10].split()[-1] + " m s-1"
-    data_temp["range_gates"] = np.arange(0, data_temp["number_of_gates"])
+    return data_temp
+    data_temp["number_of_gates"] = int(lines[2].split()[-1])
+    data_temp["decimal_time"] = np.full(rays_n, np.nan)  # hours
+    data_temp["roll"] = np.full(rays_n, np.nan)  # degrees
     data_temp["center_of_gates"] = (data_temp["range_gates"] + 0.5) * data_temp[
         "range_gate_length_m"
     ]
-
-    # dimensions of data set
-    gates_n = data_temp["number_of_gates"]
-    rays_n = data_temp["no_of_rays_in_file"]
-
-    # item of measurement variables are predefined as symetric numpy arrays filled with NaN values
-    data_temp["radial_velocity"] = np.full([gates_n, rays_n], np.nan)  # m s-1
     data_temp["intensity"] = np.full([gates_n, rays_n], np.nan)  # SNR+1
-    data_temp["beta"] = np.full([gates_n, rays_n], np.nan)  # m-1 sr-1
-    data_temp["spectral_width"] = np.full([gates_n, rays_n], np.nan)
     data_temp["elevation"] = np.full(rays_n, np.nan)  # degrees
-    data_temp["azimuth"] = np.full(rays_n, np.nan)  # degrees
-    data_temp["decimal_time"] = np.full(rays_n, np.nan)  # hours
-    data_temp["pitch"] = np.full(rays_n, np.nan)  # degrees
-    data_temp["roll"] = np.full(rays_n, np.nan)  # degrees
+    data_temp["filename"] = lines[0].split()[-1]
+
+    header_n = 17  # length of header
+
+    # write lines into Dictionary
+    data_temp = dict()
+    data_temp["resolution"] = lines[10].split()[-1] + " m s-1"
+    data_temp["gate_length_pts"] = int(lines[4].split()[-1])
+    data_temp["focus_range"] = lines[8].split()[-1]
+    data_temp["range_gates"] = np.arange(0, data_temp["number_of_gates"])
+    rays_n = data_temp["no_of_rays_in_file"]
 
     for ri in range(0, rays_n):  # loop rays
         lines_temp = lines[
@@ -240,8 +216,32 @@ def _hpl2dict(file_buf):
             data_temp["beta"][gi, ri] = line_temp[3]
             if line_temp.size > 4:
                 data_temp["spectral_width"][gi, ri] = line_temp[4]
+    rays_n = (len(lines) - header_n) / (data_temp["number_of_gates"] + 1)
 
-    return data_temp
+    """
+    number of lines does not match expected format if the number of range gates
+    was changed in the measuring period of the data file (especially possible for stare data)
+    """
+    data_temp["spectral_width"] = np.full([gates_n, rays_n], np.nan)
+    data_temp["scan_type"] = " ".join(lines[7].split()[2:])
+    data_temp["pulses_per_ray"] = int(lines[5].split()[-1])
+    data_temp["number_of_waypoints_in_file"] = int(lines[6].split()[-1])
+    data_temp["azimuth"] = np.full(rays_n, np.nan)  # degrees
+    data_temp["pitch"] = np.full(rays_n, np.nan)  # degrees
+    if not rays_n.is_integer():
+        print("Number of lines does not match expected format")
+        return np.nan
+
+    data_temp["no_of_rays_in_file"] = int(rays_n)
+
+    # dimensions of data set
+    gates_n = data_temp["number_of_gates"]
+
+    # item of measurement variables are predefined as symetric numpy arrays filled with NaN values
+    data_temp["radial_velocity"] = np.full([gates_n, rays_n], np.nan)  # m s-1
+    # import hpl files into intercal storage
+    lines = file_buf.readlines()
+    data_temp["start_time"] = pd.to_datetime(" ".join(lines[9].split()[-2:]))
 
 
 class HplFile:
