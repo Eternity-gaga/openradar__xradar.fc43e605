@@ -1428,7 +1428,7 @@ class NexradLevel2Store(AbstractDataStore):
         # check message type
         msg_type = msg_31_data_header["msg_type"]
         if msg_type == 1:
-            angle_scale = 180 / (4096 * 8.0)
+            angle_scale = 180 / 8.0
         else:
             angle_scale = 1.0
         # azimuth/elevation
@@ -1439,7 +1439,7 @@ class NexradLevel2Store(AbstractDataStore):
 
         # time
         # date is 1-based (1 -> 1970-01-01T00:00:00), so we need to subtract 1
-        date = (np.array([ms["collect_date"] for ms in msg_31_header]) - 1) * 86400e3
+        date = np.array([ms["collect_date"] for ms in msg_31_header]) * 86400e3
         milliseconds = np.array([ms["collect_ms"] for ms in msg_31_header])
         rtime = date + milliseconds
         time_prefix = "milli"
@@ -1454,7 +1454,7 @@ class NexradLevel2Store(AbstractDataStore):
         first_gate = sweep_data["first_gate"]
         gate_spacing = sweep_data["gate_spacing"]
         ngates = max([v["ngates"] for k, v in self.ds["sweep_data"].items()])
-        last_gate = first_gate + gate_spacing * (ngates - 0.5)
+        last_gate = first_gate + (ngates - 0.5)
         rng = np.arange(first_gate, last_gate, gate_spacing, "float32")
         range_attrs = get_range_attrs(rng)
 
