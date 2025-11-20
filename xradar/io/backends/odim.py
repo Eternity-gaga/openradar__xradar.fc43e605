@@ -411,7 +411,29 @@ class _OdimH5NetCDFMetadata(_H5NetCDFMetadata):
         return self._root[self._group.split("/")[0]]
 
     def _get_fixed_dim_and_angle(self):
-        return _get_fixed_dim_and_angle(self.where)
+        """Determine fixed dimension and angle for radar scan.
+    
+        Returns:
+            tuple: (dimension_name, fixed_angle) where dimension_name is either
+            'elevation' for RHI scans or 'azimuth' for regular scans, and fixed_angle
+            is the corresponding fixed angle value.
+        """
+        dim = "elevation"  # default to RHI scan mode
+
+        # Check for RHI scan by looking for azimuth angle in where attributes
+        angle_keys = ["az_angle", "azangle"]
+        angle = None
+        for ak in angle_keys:
+            angle = self.where.get(ak, None)
+            if angle is not None:
+                break
+
+        # If no azimuth angle found, switch to regular scan mode with fixed elevation
+        if angle is None:
+            dim = "azimuth"
+            angle = self.where["elangle"]
+
+        return dim, angle
 
     def _get_ray_times(self, nrays=None):
         try:
