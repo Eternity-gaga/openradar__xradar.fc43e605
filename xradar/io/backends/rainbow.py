@@ -625,6 +625,7 @@ class RainbowStore(AbstractDataStore):
 
     @property
     def ds(self):
+        """Returns the dataset for the current group/slice"""
         return self._acquire()
 
     def open_store_variable(self, var):
