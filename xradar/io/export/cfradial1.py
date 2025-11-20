@@ -304,18 +304,9 @@ def to_cfradial1(dtree=None, filename=None, calibs=True):
             calibs = _calib_mapper(calib_params)
             dataset.update(calibs)
 
-    # Add additional parameters if they exist in dtree
-    if "radar_parameters" in dtree:
-        radar_params = dtree["radar_parameters"].to_dataset().reset_coords()
-        dataset.update(radar_params)
-
     if "georeferencing_correction" in dtree:
         radar_georef = dtree["georeferencing_correction"].to_dataset().reset_coords()
         dataset.update(radar_georef)
-
-    # Ensure that the data type of sweep_mode and similar variables matches
-    if "sweep_mode" in dataset.variables:
-        dataset["sweep_mode"] = dataset["sweep_mode"].astype("S")
 
     # Update global attributes
     dataset.attrs = dtree.attrs
