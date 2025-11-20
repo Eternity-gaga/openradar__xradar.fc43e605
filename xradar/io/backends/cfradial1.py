@@ -335,43 +335,55 @@ def open_cfradial1_datatree(filename_or_obj, **kwargs):
     dtree: xarray.DataTree
         DataTree with CfRadial2 groups.
     """
+    # Extract kwargs with defaults
+    sweep = kwargs.pop('sweep', None)
+    first_dim = kwargs.pop('first_dim', 'auto')
+    reindex_angle = kwargs.pop('reindex_angle', False)
+    fix_second_angle = kwargs.pop('fix_second_angle', False)
+    optional = kwargs.pop('optional', True)
+    site_coords = kwargs.pop('site_coords', True)
+    engine = kwargs.pop('engine', 'netcdf4')
 
-    # handle kwargs, extract first_dim
-    first_dim = kwargs.pop("first_dim", "auto")
-    optional = kwargs.pop("optional", True)
-    site_coords = kwargs.pop("site_coords", True)
-    sweep = kwargs.pop("sweep", None)
-    engine = kwargs.pop("engine", "netcdf4")
-
-    # open root group, cfradial1 only has one group
-    # open_cfradial1_datatree only opens the file once using netcdf4
-    # and retrieves the different groups from the loaded object
+    # Open the dataset
     ds = open_dataset(filename_or_obj, engine=engine, **kwargs)
 
-    # create datatree root node additional root metadata groups
-    dtree: dict = {
-        "/": _get_required_root_dataset(ds, optional=optional),
-        "/radar_parameters": _get_subgroup(ds, radar_parameters_subgroup),
-        "/georeferencing_correction": _get_subgroup(
-            ds, georeferencing_correction_subgroup
-        ),
-        "/radar_calibration": _get_radar_calibration(ds),
-    }
+    # Get root dataset
+    root = _get_required_root_dataset(ds, optional=optional)
 
-    # radar_calibration (connected with calib-dimension)
-    dtree = _attach_sweep_groups(
-        dtree,
-        list(
-            _get_sweep_groups(
-                ds,
-                sweep=sweep,
-                first_dim=first_dim,
-                optional=optional,
-                site_coords=site_coords,
-            ).values()
-        ),
+    # Get sweep groups
+    sweep_groups = _get_sweep_groups(
+        ds,
+        sweep=sweep,
+        first_dim=first_dim,
+        optional=optional,
+        site_coords=site_coords
     )
-    return DataTree.from_dict(dtree)
+
+    # Create DataTree
+    dtree = DataTree(data=root, name='root')
+
+    # Add sweep groups to DataTree
+    for name, group in sweep_groups.items():
+        if reindex_angle is not False and 'decode_coords' in kwargs and kwargs['decode_coords']:
+            group = group.pipe(util.remove_duplicate_rays)
+            group = group.pipe(util.reindex_angle, **reindex_angle)
+            group = group.pipe(util.ipol_time, **reindex_angle)
+        dtree.add_child(DataTree(data=group, name=name))
+
+    # Add optional subgroups if they exist
+    calib = _get_radar_calibration(ds)
+    if not calib.is_empty():
+        dtree.add_child(DataTree(data=calib, name='radar_calibration'))
+
+    params = _get_subgroup(ds, radar_parameters_subgroup)
+    if not params.is_empty():
+        dtree.add_child(DataTree(data=params, name='radar_parameters'))
+
+    georef = _get_subgroup(ds, georeferencing_correction_subgroup)
+    if not georef.is_empty():
+        dtree.add_child(DataTree(data=georef, name='georeferencing_correction'))
+
+    return dtree
 
 
 class CfRadial1BackendEntrypoint(BackendEntrypoint):
