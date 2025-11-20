@@ -850,15 +850,6 @@ class OdimBackendEntrypoint(BackendEntrypoint):
             dim1 = {"azimuth": "elevation", "elevation": "azimuth"}[dim0]
             ds = ds.assign_coords({dim1: ds[dim1].pipe(_fix_angle)})
 
-        # assign geo-coords
-        ds = ds.assign_coords(
-            {
-                "latitude": ds.latitude,
-                "longitude": ds.longitude,
-                "altitude": ds.altitude,
-            }
-        )
-
         return ds
 
 
