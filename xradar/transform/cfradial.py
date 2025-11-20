@@ -95,13 +95,6 @@ def to_cfradial1(dtree=None, calibs=True):
     # Generate the initial ds_cf using the existing mapping functions
     dataset = _variable_mapper(dtree)
 
-    # Handle calibration parameters
-    if calibs:
-        if "radar_calibration" in dtree:
-            calib_params = dtree["radar_calibration"].to_dataset()
-            calibs = _calib_mapper(calib_params)
-            dataset.update(calibs)
-
     # Add additional parameters if they exist in dtree
     if "radar_parameters" in dtree:
         radar_params = dtree["radar_parameters"].to_dataset().reset_coords()
