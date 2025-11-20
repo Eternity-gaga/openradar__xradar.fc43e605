@@ -396,8 +396,10 @@ class FurunoFile:
         return self._header
 
     @property
+    @property
     def version(self):
-        return self.header["format_version"]
+        """Returns the format version number from the file header."""
+        return self._header["format_version"]
 
     @property
     def site_coords(self):
