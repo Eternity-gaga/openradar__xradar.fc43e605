@@ -468,8 +468,6 @@ class NEXRADLevel2File(NEXRADRecordFile):
     @property
     def meta_header(self):
         """Retrieve metadat header."""
-        if self._meta_header is None:
-            self._meta_header = self.get_metadata_header()
         return self._meta_header
 
     @property
