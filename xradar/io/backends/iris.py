@@ -3388,19 +3388,8 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         cmp_msb, cmp_val = self.get_compression_code()
 
-        # ray is missing
-        if (cmp_val == 1) & (cmp_msb == 0):
-            if self._debug:
-                print("ray missing")
-            return recnum, recoff
-
         while not ((cmp_val == 1) & (not cmp_msb)):
             if cmp_msb:
-                if self._debug:
-                    print(
-                        f"--- Add {cmp_val} WORDS at range {ray_pos}, "
-                        f"record {self._rh.recpos}:{self._rh.recpos + cmp_val}:"
-                    )
                 if skip:
                     self.skip_from_record(cmp_val, "int16")
                 else:
