@@ -796,8 +796,6 @@ class OdimBackendEntrypoint(BackendEntrypoint):
         fix_second_angle=False,
         site_coords=True,
     ):
-        if isinstance(filename_or_obj, io.IOBase):
-            filename_or_obj.seek(0)
 
         store = OdimStore.open(
             filename_or_obj,
