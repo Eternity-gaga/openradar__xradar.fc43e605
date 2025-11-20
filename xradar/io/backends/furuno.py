@@ -385,6 +385,7 @@ class FurunoFile:
     __del__ = close
 
     def __enter__(self):
+        """Context manager entry point, returns self."""
         return self
 
     def __exit__(self, type, value, traceback):
