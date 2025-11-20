@@ -238,8 +238,6 @@ def _hpl2dict(file_buf):
             data_temp["radial_velocity"][gi, ri] = line_temp[1]
             data_temp["intensity"][gi, ri] = line_temp[2]
             data_temp["beta"][gi, ri] = line_temp[3]
-            if line_temp.size > 4:
-                data_temp["spectral_width"][gi, ri] = line_temp[4]
 
     return data_temp
 
