@@ -1339,11 +1339,6 @@ class NexradLevel2ArrayWrapper(BackendArray):
         if self.name == "PHI" and word_size == 16:
             # 10 bit mask, but only for 2 byte data
             x = np.uint16(0x3FF)
-        elif self.name == "ZDR" and word_size == 16:
-            # 11 bit mask, but only for 2 byte data
-            x = np.uint16(0x7FF)
-        else:
-            x = np.uint8(0xFF)
         print("YY1:", self.name, len(data[0]), self.shape)
         if len(data[0]) < self.shape[1]:
             return np.pad(
