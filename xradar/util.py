@@ -430,8 +430,6 @@ def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
     ds : xarray.Dataset
         Dataset with interpolated/extrapolated timesteps.
     """
-    # get first dim and sort to get common state
-    dim0 = get_first_angle(ds)
     ds = ds.sortby(dim0)
 
     # return early, if nothing to do
@@ -443,10 +441,7 @@ def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
         direction = 1
 
     time = ds.time.astype(int)
-    # skip NaT (-9223372036854775808) for amin/amax calculation
-    amin = time.where(time > -9223372036854775808).argmin(dim0, skipna=True).values
     amax = time.where(time > -9223372036854775808).argmax(dim0, skipna=True).values
-    time = ds.time
 
     if a1gate_idx is None:
         # if times are not sorted ascending
@@ -467,7 +462,6 @@ def ipol_time(ds, *, a1gate_idx=None, direction=None, **kwargs):
     if a1gate_idx > 0:
         # roll first ray to 0-index, interpolate, roll-back
         time = time.roll({dim0: -a1gate_idx}, roll_coords=True)
-        time = time.pipe(_ipol_time, dim0, a1gate=a1gate_idx, direction=direction)
         time = time.roll({dim0: a1gate_idx}, roll_coords=True)
     else:
         time = time.pipe(_ipol_time, dim0, direction=direction)
