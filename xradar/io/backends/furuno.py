@@ -413,6 +413,18 @@ class FurunoFile:
 
     @property
     def data(self):
+        """Returns dictionary containing decoded radar data including moments and angles.
+    
+        The dictionary contains the following keys:
+        - Moment data (e.g. 'DBZH', 'VRADH', 'ZDR', etc.)
+        - 'azimuth' - azimuth angles in hundredths of degrees
+        - 'elevation' - elevation angles in hundredths of degrees
+    
+        Returns
+        -------
+        dict
+            Dictionary containing decoded radar data arrays
+        """
         return self._data
 
     @property
