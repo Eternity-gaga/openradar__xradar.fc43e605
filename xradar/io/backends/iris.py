@@ -3636,9 +3636,9 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             except KeyError:
                 pass
             if get_dtype_size(prod["dtype"]) == 1:
-                dtype = f"(2,) {prod['dtype']}"
-            else:
                 dtype = f"{prod['dtype']}"
+            else:
+                dtype = f"(2,) {prod['dtype']}"
             try:
                 rays, bins = data.shape
                 data = data.view(dtype).reshape(rays, -1)[:, :bins]
