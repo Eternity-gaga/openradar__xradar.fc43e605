@@ -2677,7 +2677,7 @@ class IrisIngestHeader(IrisHeaderBase):
     @property
     def data_types(self):
         """Returns list of data type names."""
-        return [d["name"] for d in self.data_types_dict]
+        return [d['name'] for d in self.data_types_dict]
 
     def get_data_types_numbers(self):
         """Returns the available data types."""
