@@ -192,29 +192,19 @@ def _parse_spectra_line(input_str, num_gates):
 class MRR2File:
     def __init__(self, file_name="", **kwargs):
         self.vel_bin_spacing = 0.1887
-        self.nyquist_velocity = self.vel_bin_spacing * 64
         self._data = {}
-        self._data["velocity_bins"] = np.arange(
-            0, 64 * self.vel_bin_spacing, self.vel_bin_spacing
-        )
         self._data["range"] = []
         self._data["transfer_function"] = []
         self._data["spectral_reflectivity"] = []
         self._data["raw_spectra_counts"] = []
         self._data["drop_size"] = []
-        self._data["drop_number_density"] = []
         self._data["time"] = []
         self.filetype = ""
         self.device_version = ""
-        self.device_serial_number = ""
-        self.bandwidth = 0
-        self._fp = None
         self.calibration_constant = []
         self._data["percentage_valid_spectra"] = []
-        self._data["number_valid_spectra"] = []
         self._data["total_number_spectra"] = []
         self.spectra_index = 0
-        self.altitude = None
         self.sampling_rate = 125000.0
         self._data["path_integrated_attenuation"] = []
         self._data["corrected_reflectivity"] = []
@@ -222,11 +212,8 @@ class MRR2File:
         self._data["rainfall_rate"] = []
         self._data["liquid_water_content"] = []
         self._data["velocity"] = []
-        self._data["altitude"] = np.array(np.nan)
-        self._data["longitude"] = np.array(np.nan)
         self._data["latitude"] = np.array(np.nan)
         self.filename = None
-        self.n_gates = 32
         if not file_name == "":
             self.filename = file_name
             self.open(file_name)
