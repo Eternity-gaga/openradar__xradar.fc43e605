@@ -184,9 +184,8 @@ class XradarDataSetAccessor(XradarAccessor):
 class XradarDataTreeAccessor(XradarAccessor):
     """Adds a number of xradar specific methods to xarray.DataTree objects."""
 
-    def georeference(
-        self, earth_radius=None, effective_radius_fraction=None
-    ) -> xr.DataTree:
+    def georeference(self, earth_radius=None, effective_radius_fraction=None
+        ) ->xr.DataTree:
         """
         Add georeference information to an xradar datatree object
         Parameters
