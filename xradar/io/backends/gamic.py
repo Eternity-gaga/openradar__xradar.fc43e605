@@ -285,13 +285,7 @@ class GamicStore(AbstractDataStore):
                 "try passing a path or file-like object"
             )
 
-        if format not in [None, "NETCDF4"]:
-            raise ValueError("invalid format for h5netcdf backend")
-
         kwargs = {"invalid_netcdf": invalid_netcdf}
-
-        if phony_dims is not None:
-            kwargs["phony_dims"] = phony_dims
 
         kwargs["decode_vlen_strings"] = decode_vlen_strings
 
