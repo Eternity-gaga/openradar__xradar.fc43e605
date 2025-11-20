@@ -226,13 +226,6 @@ class NEXRADFile:
 class NEXRADRecordFile(NEXRADFile):
     """NEXRADRecordFile Record File class"""
 
-    def __init__(self, filename, **kwargs):
-        super().__init__(filename=filename, **kwargs)
-        self._rh = None
-        self._rc = None
-        self._ldm = dict()
-        self._record_number = None
-
     @property
     def rh(self):
         """Returns current record object."""
@@ -381,23 +374,6 @@ class NEXRADRecordFile(NEXRADFile):
             numpy array of data
         """
         return self.rh.read(words, width=width).view(dtype=dtype)
-
-    def bytes_from_record(self, words, width):
-        """Retrieve bytes from current record.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        width : int
-            Size of the data word to read in bytes.
-
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        return self.rh.read(words, width=width)
 
 
 class NEXRADLevel2File(NEXRADRecordFile):
