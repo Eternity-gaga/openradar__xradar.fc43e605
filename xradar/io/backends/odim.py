@@ -104,7 +104,6 @@ def _get_azimuth_how(how):
     zero_index = np.where(stopaz < startaz)
     stopaz[zero_index[0]] += 360
     azimuth_data = (startaz + stopaz) / 2.0
-    azimuth_data[azimuth_data >= 360] -= 360
     return azimuth_data
 
 
