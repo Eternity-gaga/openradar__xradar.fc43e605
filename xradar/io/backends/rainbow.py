@@ -409,37 +409,35 @@ class RainbowFile(RainbowFileBase):
     """RainbowFile class"""
 
     def __init__(self, filename, **kwargs):
-        self._debug = kwargs.get("debug", False)
-        self._rawdata = kwargs.get("rawdata", False)
-        self._loaddata = kwargs.get("loaddata", True)
-
-        self._fp = None
+        """Initialize RainbowFile object.
+    
+        Parameters
+        ----------
+        filename : str
+            Path to Rainbow5 data file
+        **kwargs : dict
+            Additional keyword arguments (currently unused)
+        """
         self._filename = filename
-        if isinstance(filename, str):
-            self._fp = open(filename, "rb")
-            import mmap
-
-            self._fh = mmap.mmap(self._fp.fileno(), 0, access=mmap.ACCESS_READ)
-        else:
-            raise TypeError(
-                "Rainbow5 reader currently doesn't support file-like objects"
-            )
-        self._data = None
-        super().__init__(**kwargs)
-        # read rainbow header
-        self._header = get_rb_header(self._fh)["volume"]
-        self._coordinates = None
-        slices = self._header["scan"]["slice"]
-        if not isinstance(slices, list):
-            slices = [slices]
-        else:
+        self._fp = None
+        self._header = None
+        self._blobs = None
+    
+        # Open file and read header
+        self._fp = open(filename, "rb")
+        self._header = get_rb_header(self._fp)
+    
+        # Get blobs from header
+        self._blobs = []
+        for blob in find_key("BLOB", self._header):
+            if isinstance(blob["BLOB"], list):
+                self._blobs.append(blob["BLOB"])
+            else:
+                self._blobs.append([blob["BLOB"]])
+    
+        # Handle volume slices if needed
+        if self.type == "vol":
             self._update_volume_slices()
-        self._blobs = [list(find_key("@blobid", slc)) for slc in slices]
-        if self._loaddata:
-            for i, slc in enumerate(self._blobs):
-                for blob in slc:
-                    blobid = get_rb_data_attribute(blob, "blobid")
-                    self.get_blob(blobid, i)
 
     def close(self):
         if self._fp is not None:
