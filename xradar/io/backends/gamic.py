@@ -103,40 +103,24 @@ gamic_mapping = {
 
 
 def _get_gamic_variable_name_and_attrs(attrs, dtype):
-    name = attrs.pop("moment").lower()
-    try:
-        name = gamic_mapping[name]
-        mapping = sweep_vars_mapping[name]
-    except KeyError:
-        # ds = ds.drop_vars(mom)
-        pass
-    else:
-        attrs.update({key: mapping[key] for key in moment_attrs})
-
-    dmax = np.iinfo(dtype).max
-    dmin = np.iinfo(dtype).min
-    minval = attrs.pop("dyn_range_min")
-    maxval = attrs.pop("dyn_range_max")
-    dtype = minval.dtype
-    dyn_range = maxval - minval
-    if maxval != minval:
-        gain = dyn_range / (dmax - 1)
-        minval -= gain
-    else:
-        gain = (dmax - dmin) / dmax
-        minval = dmin
-    # ensure numpy type
-    gain = np.array([gain])[0].astype(dtype)
-    minval = np.array([minval])[0].astype(dtype)
-    undetect = np.array([dmin])[0].astype(dtype)
-    attrs["scale_factor"] = gain
-    attrs["add_offset"] = minval
-    attrs["_FillValue"] = undetect
-    attrs["_Undetect"] = undetect
-
-    attrs["coordinates"] = "elevation azimuth range latitude longitude altitude time"
-
-    return name, attrs
+    """Map GAMIC variable names to standard names and add attributes.
+    
+    Parameters
+    ----------
+    attrs : dict
+        Dictionary of existing variable attributes
+    dtype : numpy.dtype
+        Data type of the variable
+        
+    Returns
+    -------
+    tuple
+        (standard_name, attributes_dict)
+    """
+    name = attrs.get("moment", "")
+    standard_name = gamic_mapping.get(name.lower(), name)
+    attrs.update(moment_attrs(standard_name, dtype))
+    return standard_name, attrs
 
 
 def _get_range(how):
