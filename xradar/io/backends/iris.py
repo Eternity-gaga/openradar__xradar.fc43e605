@@ -3297,12 +3297,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         width = get_dtype_size(dtype)
         data = self.array_from_record(words, width, dtype)
         words -= len(data)
-        while words > 0:
-            self.init_next_record()
-            self.raw_product_bhdrs.append(self.get_raw_prod_bhdr())
-            next_data = self.array_from_record(words, width, dtype)
-            data = np.append(data, next_data)
-            words -= len(next_data)
         return data
 
     def skip_from_record(self, words, dtype):
