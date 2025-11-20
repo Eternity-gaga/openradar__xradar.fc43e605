@@ -3719,19 +3719,12 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
     @property
     def site_coords(self):
-        """Return Radar Location Tuple"""
-        ing_conf = self.ingest_header["ingest_configuration"]
-        lon = ing_conf["longitude_radar"]
-        lat = ing_conf["latitude_radar"]
-        lon = lon if lon <= 180 else lon - 360
-        # todo: is this correct for southern latitudes?
-        lat = lat if lat <= 180 else lon - 360
-
-        return (
-            lon,
-            lat,
-            ing_conf["altitude_radar"] / 100.0,
-        )
+        """Return Radar Location Tuple (longitude, latitude, altitude)"""
+        pe = self._product_hdr["product_end"]
+        lon = decode_bin_angle(pe["longitude"], mode=4)
+        lat = decode_bin_angle(pe["latitude"], mode=4)
+        alt = pe["ground_height"] / 1000.0  # convert to km
+        return (lon, lat, alt)
 
     @property
     def scan_mode(self):
