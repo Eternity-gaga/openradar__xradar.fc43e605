@@ -221,11 +221,6 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False):
                     pass
                 except UnicodeDecodeError:
                     pass
-        # unpack sub dictionary
-        try:
-            data[k] = _unpack_dictionary(data[k], v, rawdata=rawdata)
-        except TypeError:
-            pass
 
     return data
 
