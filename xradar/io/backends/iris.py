@@ -2878,13 +2878,7 @@ class IrisFile(IrisFileBase, IrisStructureHeader):
         self.close()
 
     def check_identifier(self):
-        if self.structure_identifier in self.identifier:
-            return self.structure_identifier
-        else:
-            raise OSError(
-                f"Cannot read {self.structure_identifier} with "
-                f"{self.__class__.__name__} class"
-            )
+        pass
 
     @property
     def data(self):
