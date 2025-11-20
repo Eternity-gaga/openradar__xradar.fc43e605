@@ -285,10 +285,6 @@ def _get_subgroup(ls_ds: list[xr.Dataset], subdict):
     data_vars = {x for xs in [ds.variables.keys() for ds in ls_ds] for x in xs}
     extract_vars = set(data_vars) & set(meta_vars)
     subgroup = xr.merge([ds[extract_vars] for ds in ls_ds])
-    for k in subgroup.data_vars:
-        rename = meta_vars[k]
-        if rename:
-            subgroup = subgroup.rename_vars({k: rename})
     subgroup.attrs = {}
     return subgroup
 
