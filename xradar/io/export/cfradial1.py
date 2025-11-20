@@ -209,11 +209,6 @@ def _sweep_info_mapper(dtree):
             if "sweep" in s
         ]
 
-        if not var_data_list:
-            var_data = np.array([np.nan])
-        else:
-            var_data = np.concatenate(var_data_list)
-
         var_attrs = {}
         for attrs in var_attrs_list:
             var_attrs.update(attrs)
@@ -245,38 +240,47 @@ def calculate_sweep_indices(dtree, dataset=None):
     """
     if dataset is None:
         dataset = xr.Dataset()
-
-    sweep_start_ray_index = []
-    sweep_end_ray_index = []
-
-    cumulative_size = 0
-
-    try:
-        for group_name in dtree.groups:
-            if "sweep" in group_name:
-                ele_size = dtree[group_name].elevation.size
-                sweep_start_ray_index.append(cumulative_size)
-                sweep_end_ray_index.append(cumulative_size + ele_size - 1)
-                cumulative_size += ele_size
-
-    except KeyError as e:
-        print(
-            f"Error: The sweep group '{e.args[0]}' was not found in radar datatree. Skipping..."
-        )
-
-    dataset["sweep_start_ray_index"] = xr.DataArray(
-        sweep_start_ray_index,
+    
+    # Get all sweep groups
+    sweep_groups = [s for s in dtree.groups if "sweep" in s]
+    num_sweeps = len(sweep_groups)
+    
+    # Initialize arrays for indices
+    start_indices = np.zeros(num_sweeps, dtype=int)
+    end_indices = np.zeros(num_sweeps, dtype=int)
+    
+    current_index = 0
+    for i, sweep in enumerate(sweep_groups):
+        sweep_data = dtree[sweep].to_dataset()
+        num_rays = sweep_data.dims.get('time', 0)
+        
+        start_indices[i] = current_index
+        end_indices[i] = current_index + num_rays - 1
+        current_index += num_rays
+    
+    # Create DataArrays for the indices
+    sweep_start = xr.DataArray(
+        data=start_indices,
         dims=("sweep",),
-        attrs={"standard_name": "index_of_first_ray_in_sweep"},
+        attrs={"long_name": "Index of first ray in sweep", "units": "count"}
     )
-
-    dataset["sweep_end_ray_index"] = xr.DataArray(
-        sweep_end_ray_index,
+    
+    sweep_end = xr.DataArray(
+        data=end_indices,
         dims=("sweep",),
-        attrs={"standard_name": "index_of_last_ray_in_sweep"},
+        attrs={"long_name": "Index of last ray in sweep", "units": "count"}
     )
-
-    return dataset
+    
+    # Update or create the dataset
+    result = xr.Dataset({
+        "sweep_start_ray_index": sweep_start,
+        "sweep_end_ray_index": sweep_end
+    })
+    
+    if dataset is not None:
+        result = dataset.update(result)
+    
+    return result
 
 
 def to_cfradial1(dtree=None, filename=None, calibs=True):
