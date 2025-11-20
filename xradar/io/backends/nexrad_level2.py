@@ -227,11 +227,11 @@ class NEXRADRecordFile(NEXRADFile):
     """NEXRADRecordFile Record File class"""
 
     def __init__(self, filename, **kwargs):
-        super().__init__(filename=filename, **kwargs)
+        """Initialize the NEXRAD record file."""
+        super().__init__(filename, **kwargs)
         self._rh = None
-        self._rc = None
-        self._ldm = dict()
-        self._record_number = None
+        self._record_number = 0
+        self._record_size = RECORD_BYTES
 
     @property
     def rh(self):
@@ -255,99 +255,43 @@ class NEXRADRecordFile(NEXRADFile):
 
     @property
     def record_size(self):
-        """Returns current record number."""
+        """Returns current record size in bytes."""
         return self._record_size
 
     @record_size.setter
     def record_size(self, value):
-        """Sets current record number."""
+        """Sets current record size in bytes."""
         self._record_size = value
 
     def _check_record(self):
         """Checks record for correct size.
 
-        Need to be implemented in the derived classes
+        Returns
+        -------
+        chk : bool
+            True if record is valid size, False otherwise
         """
-        return True
+        if self.rh is None:
+            return False
+        return len(self.rh.record) == self.record_size
 
     def get_end(self, buf):
-        if len(buf) < 16:
-            return 0
-        header = _unpack_dictionary(buf, MSG_HEADER, self._rawdata, byte_order=">")
-        size = header["size"] * 2 + 12
-        if header["type"] != 31:
-            size = size if size >= RECORD_BYTES else RECORD_BYTES
-        return size
+        """Get end position of buffer in current record."""
+        return self.rh.pos + buf
 
     def init_record(self, recnum):
         """Initialize record using given number."""
-
-        # map record numbers to ldm compressed records
-        def get_ldm(recnum):
-            if recnum < 134:
-                return 0
-            mod = ((recnum - 134) // 120) + 1
-            return mod
-
-        if self.is_compressed:
-            ldm = get_ldm(recnum)
-            # get uncompressed ldm record
-            if self._ldm.get(ldm, None) is None:
-                # otherwise extract wanted ldm compressed record
-                if ldm >= len(self.bz2_record_indices):
-                    return False
-                start = self.bz2_record_indices[ldm]
-                size = self._fh[start : start + 4].view(dtype=">u4")[0]
-                self._fp.seek(start + 4)
-                dec = bz2.BZ2Decompressor()
-                self._ldm[ldm] = np.frombuffer(
-                    dec.decompress(self._fp.read(size)), dtype=np.uint8
-                )
-
-        # rectrieve wanted record and put into self.rh
-        if recnum < 134:
-            start = recnum * RECORD_BYTES
-            if not self.is_compressed:
-                start += 24
-            stop = start + RECORD_BYTES
-        else:
-            if self.is_compressed:
-                # get index into current compressed ldm record
-                rnum = (recnum - 134) % 120
-                start = self.record_size + self.filepos if rnum else 0
-                buf = self._ldm[ldm][start + 12 : start + 12 + LEN_MSG_HEADER]
-                size = self.get_end(buf)
-                if not size:
-                    return False
-                stop = start + size
-            else:
-                start = self.record_size + self.filepos
-                buf = self.fh[start + 12 : start + 12 + LEN_MSG_HEADER]
-                size = self.get_end(buf)
-                if not size:
-                    return False
-                stop = start + size
         self.record_number = recnum
-        self.record_size = stop - start
-        if self.is_compressed:
-            self.rh = IrisRecord(self._ldm[ldm][start:stop], recnum)
-        else:
-            self.rh = IrisRecord(self.fh[start:stop], recnum)
-        self.filepos = start
+        filepos = recnum * self.record_size
+        self.filepos = filepos
+        self.rh = IrisRecord(self.read_from_file(self.record_size))
         return self._check_record()
 
     def init_record_by_filepos(self, recnum, filepos):
         """Initialize record using given record number and position."""
-        start = filepos
-        buf = self.fh[start + 12 : start + 12 + LEN_MSG_HEADER]
-        size = self.get_end(buf)
-        if not size:
-            return False
-        stop = start + size
         self.record_number = recnum
-        self.record_size = stop - start
-        self.rh = IrisRecord(self.fh[start:stop], recnum)
-        self.filepos = start
+        self.filepos = filepos
+        self.rh = IrisRecord(self.read_from_file(self.record_size))
         return self._check_record()
 
     def init_next_record(self):
@@ -361,7 +305,10 @@ class NEXRADRecordFile(NEXRADFile):
         chk : bool
             True, if record is truncated.
         """
-        return self.init_record(self.record_number + 1)
+        self.record_number += 1
+        self.filepos = self.record_number * self.record_size
+        self.rh = IrisRecord(self.read_from_file(self.record_size))
+        return self._check_record()
 
     def array_from_record(self, words, width, dtype):
         """Retrieve array from current record.
@@ -380,7 +327,7 @@ class NEXRADRecordFile(NEXRADFile):
         data : array-like
             numpy array of data
         """
-        return self.rh.read(words, width=width).view(dtype=dtype)
+        return self.rh.read(words, width=width).view(dtype)
 
     def bytes_from_record(self, words, width):
         """Retrieve bytes from current record.
