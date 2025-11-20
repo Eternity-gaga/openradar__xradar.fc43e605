@@ -595,10 +595,18 @@ class RainbowStore(AbstractDataStore):
     """Store for reading RAINBOW5 sweeps via wradlib."""
 
     def __init__(self, manager, group=None):
+        """Initialize RainbowStore with file manager and group/sweep information.
+    
+        Parameters
+        ----------
+        manager : CachingFileManager
+            Manager that handles file operations and caching
+        group : int or None, optional
+            Group/sweep number to read from the Rainbow file. 
+            If None, reads the first sweep.
+        """
         self._manager = manager
-        self._group = int(group[6:])
-        self._filename = self.filename
-        self._need_time_recalc = False
+        self._group = 0 if group is None else group
 
     @classmethod
     def open(cls, filename, mode="r", group=None, **kwargs):
