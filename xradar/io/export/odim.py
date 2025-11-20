@@ -61,27 +61,6 @@ def _write_odim(source, destination):
 
 
 def _write_odim_dataspace(source, destination, compression, compression_opts):
-    """Write ODIM_H5 Dataspaces.
-
-    Parameters
-    ----------
-    source : dict
-        Moments to write
-    destination : handle
-        h5py-group handle
-    compression : str
-        Compression filter name
-    compression_opts : compression strategy
-        options as needed by above filter
-    """
-    # todo: check bottom-up/top-down rhi
-    dim0 = "elevation" if source.sweep_mode == "rhi" else "azimuth"
-
-    # only assume as radar moments when dimensions fit
-    keys = [key for key, val in source.items() if {dim0, "range"} == set(val.dims)]
-
-    data_list = [f"data{i + 1}" for i in range(len(keys))]
-    data_idx = np.argsort(data_list)
     for idx in data_idx:
         value = source[keys[idx]]
         h5_data = destination.create_group(data_list[idx])
@@ -133,6 +112,27 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
             H5T_C_S1_VER = h5py.Datatype(tid2)
             ds.attrs.create("CLASS", image, dtype=H5T_C_S1_IMG)
             ds.attrs.create("IMAGE_VERSION", version, dtype=H5T_C_S1_VER)
+
+    # only assume as radar moments when dimensions fit
+    keys = [key for key, val in source.items() if {dim0, "range"} == set(val.dims)]
+
+    data_list = [f"data{i + 1}" for i in range(len(keys))]
+    data_idx = np.argsort(data_list)
+    # todo: check bottom-up/top-down rhi
+    dim0 = "elevation" if source.sweep_mode == "rhi" else "azimuth"
+    """Write ODIM_H5 Dataspaces.
+
+    Parameters
+    ----------
+    source : dict
+        Moments to write
+    destination : handle
+        h5py-group handle
+    compression : str
+        Compression filter name
+    compression_opts : compression strategy
+        options as needed by above filter
+    """
 
 
 def to_odim(
