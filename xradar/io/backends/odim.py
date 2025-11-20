@@ -656,15 +656,12 @@ class OdimStore(AbstractDataStore):
                         "argument is provided"
                     )
                 root = manager
-            manager = DummyFileManager(root)
 
         self._manager = manager
         self._group = f"/dataset{int(group[6:])+1}"
-        self._filename = self.filename
         self.is_remote = is_remote_uri(self._filename)
         self.lock = ensure_lock(lock)
         self._substore = None
-        self._need_time_recalc = False
 
     @classmethod
     def open(
