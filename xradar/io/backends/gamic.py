@@ -120,7 +120,7 @@ def _get_gamic_variable_name_and_attrs(attrs, dtype):
     dtype = minval.dtype
     dyn_range = maxval - minval
     if maxval != minval:
-        gain = dyn_range / (dmax - 1)
+        gain = dyn_range / 1
         minval -= gain
     else:
         gain = (dmax - dmin) / dmax
