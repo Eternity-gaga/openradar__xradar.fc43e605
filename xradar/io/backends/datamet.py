@@ -202,31 +202,67 @@ class DataMetArrayWrapper(BackendArray):
 
     def __init__(self, datastore, variable_name):
         self.datastore = datastore
-        self.group = datastore._group
         self.variable_name = variable_name
-
-        array = self.get_array()
-        self.dtype = array.dtype
-        self.shape = array.shape
+        self._shape = None
+        self._array = None
 
     def _getitem(self, key):
-        # read the data and put it into dict
-        key = tuple(list(k) if isinstance(k, np.ndarray) else k for k in key)
-        array = self.get_array()
-        return array[key]
+        if self._array is None:
+            self._array = self.get_array()
+        
+        # Handle basic indexing
+        if isinstance(key, tuple) and len(key) == 2:
+            return self._array[key[0], key[1]]
+        elif isinstance(key, (int, slice)):
+            return self._array[key]
+        else:
+            raise ValueError(f"Unsupported key type: {type(key)}")
 
     def __getitem__(self, key):
-        return indexing.explicit_indexing_adapter(
-            key,
-            self.shape,
-            indexing.IndexingSupport.BASIC,
-            self._getitem,
+        key = indexing.explicit_indexing_adapter(
+            key, self.shape, indexing.IndexingSupport.BASIC
         )
+        return self._getitem(key)
 
     def get_array(self):
-        ds = self.datastore._acquire()
-        ds.get_sweep(self.group)
-        return ds.data[self.group][self.variable_name]
+        if self._array is None:
+            # Get the moment name from the variable name (reverse mapping)
+            moment_name = None
+            for k, v in datamet_mapping.items():
+                if v == self.variable_name:
+                    moment_name = k
+                    break
+            
+            if moment_name is None:
+                moment_name = self.variable_name
+            
+            # Get the sweep number from the datastore
+            sweep = self.datastore._group
+            
+            # Get the data from the datastore
+            self.datastore.ds.get_sweep(sweep)
+            data = self.datastore.ds.data[sweep][moment_name]
+            
+            # Apply scaling if needed
+            mom_metadata = self.datastore.ds.get_mom_metadata(moment_name, sweep)
+            add_offset = float(mom_metadata.get("offset") or 0.0)
+            scale_factor = float(mom_metadata.get("slope") or 1.0)
+            
+            data = data * scale_factor + add_offset
+            self._array = data
+            self._shape = data.shape
+            
+        return self._array
+
+    @property
+    def shape(self):
+        if self._shape is None:
+            self.get_array()
+        return self._shape
+
+    @property
+    def dtype(self):
+        return np.float32
 
 
 class DataMetStore(AbstractDataStore):
@@ -491,11 +527,9 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
     # handle kwargs, extract first_dim
     backend_kwargs = kwargs.pop("backend_kwargs", {})
     optional = kwargs.pop("optional", True)
-    kwargs["backend_kwargs"] = backend_kwargs
 
     sweep = kwargs.pop("sweep", None)
     sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
 
     if isinstance(sweep, str):
         sweeps = [sweep]
@@ -528,5 +562,4 @@ def open_datamet_datatree(filename_or_obj, **kwargs):
         ),
         "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
     }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
     return DataTree.from_dict(dtree)
