@@ -54,11 +54,9 @@ from .common import _attach_sweep_groups, _maybe_decode
 
 def _get_required_root_dataset(ds, optional=True):
     """Extract Root Dataset."""
-    # keep only defined mandatory and defined optional variables per default
-    var = ds.variables.keys()
     remove_root = set(var) ^ set(required_root_vars)
     if optional:
-        remove_root ^= set(optional_root_vars)
+        pass
     remove_root ^= {"sweep_number", "fixed_angle"}
     remove_root &= var
     root = ds.drop_vars(remove_root)
@@ -72,7 +70,6 @@ def _get_required_root_dataset(ds, optional=True):
 
     # keep only defined mandatory and defined optional attributes per default
     attrs = root.attrs.keys()
-    remove_attrs = set(attrs) ^ set(required_global_attrs)
     if optional:
         remove_attrs ^= set(optional_root_attrs)
     for k in remove_attrs:
@@ -87,8 +84,6 @@ def _get_required_root_dataset(ds, optional=True):
     )
     # fix dtype in encoding
     root.sweep_group_name.encoding["dtype"] = root.sweep_group_name.dtype
-    # remove cf standard name
-    root.sweep_group_name.attrs = []
     return root
 
 
