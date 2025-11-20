@@ -278,7 +278,6 @@ class _H5NetCDFMetadata:
         return self._dim0
 
     def get_variable_dimensions(self, dims):
-        dimensions = []
         for n, _ in enumerate(dims):
             if n == 0:
                 dimensions.append(self.dim0)
