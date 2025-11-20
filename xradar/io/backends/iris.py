@@ -3085,7 +3085,7 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
                 # but we can retrieve it from TASK_DSP_INFO, too
                 prf = self.ingest_header["task_configuration"]["task_dsp_info"]["prf"]
                 # division by 10000 to get from 1/100 cm to m
-                nyquist = wavelength * prf / (10000.0 * 4.0)
+                nyquist = wavelength / (10000.0 * 4.0)
                 if prod["func"] == decode_vel:
                     nyquist *= (
                         self.ingest_header["task_configuration"]["task_dsp_info"][
