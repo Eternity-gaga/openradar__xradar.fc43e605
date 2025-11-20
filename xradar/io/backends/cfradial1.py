@@ -271,8 +271,6 @@ def _get_subgroup(ds, subdict):
     subgroup = ds[extract_vars]
     for k in subgroup.data_vars:
         rename = meta_vars[k]
-        if rename:
-            subgroup = subgroup.rename_vars({k: rename})
     subgroup.attrs = {}
     return subgroup
 
