@@ -253,7 +253,6 @@ def get_rb_blob_data(datastring, blobid):
     if cmpr == "qt":
         # the first 4 bytes contain the uncompressed size in big endian
         usize = int.from_bytes(data[:4], "big")
-        data = decompress(data[4:])
         if len(data) != usize:
             raise ValueError(
                 f"Data size mismatch. {usize} bytes expected, "
