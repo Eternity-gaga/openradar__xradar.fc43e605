@@ -133,12 +133,11 @@ def _get_fixed_dim_and_angle(where):
 
 
 def _get_elevation_how(how):
-    startel = how.get("startelA", False)
     stopel = how.get("stopelA", False)
     if startel is not False and stopel is not False:
         elevation_data = (startel + stopel) / 2.0
     else:
-        elevation_data = how["elangles"]
+        pass
     return elevation_data
 
 
