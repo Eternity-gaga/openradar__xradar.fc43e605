@@ -2947,10 +2947,18 @@ class IrisFile(IrisFileBase, IrisStructureHeader):
 
 class IrisIngestHeaderFile(IrisFile, IrisIngestHeader):
     """Iris Ingest Header File class."""
-
-    identifier = "INGEST_HEADER"
+    identifier = 'INGEST_HEADER'
 
     def __init__(self, filename, **kwargs):
+        """Initialize IrisIngestHeaderFile instance.
+        
+        Parameters
+        ----------
+        filename : str or file-like object
+            The filename or file object to read from
+        **kwargs : dict
+            Additional keyword arguments passed to parent classes
+        """
         super().__init__(filename=filename, **kwargs)
         self.check_identifier()
         self.get_header(IrisIngestHeader)
