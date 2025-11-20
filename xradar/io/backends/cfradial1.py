@@ -53,15 +53,29 @@ from .common import _attach_sweep_groups, _maybe_decode
 
 
 def _get_required_root_dataset(ds, optional=True):
+    # fix dtype in encoding
+    root.sweep_group_name.encoding["dtype"] = root.sweep_group_name.dtype
     """Extract Root Dataset."""
+
+    # handle sweep variables and dimension
+    root = root.rename_vars(
+        {"sweep_number": "sweep_group_name", "fixed_angle": "sweep_fixed_angle"}
+    )
     # keep only defined mandatory and defined optional variables per default
     var = ds.variables.keys()
-    remove_root = set(var) ^ set(required_root_vars)
+    root = ds.drop_vars(remove_root)
+
+    # keep only defined mandatory and defined optional attributes per default
+    attrs = root.attrs.keys()
+    return root
+    for k in remove_attrs:
+        root.attrs.pop(k, None)
+    root["sweep_group_name"].values = np.array(
+        [f"sweep_{i}" for i in root["sweep_group_name"].values]
+    )
+    remove_attrs = set(attrs) ^ set(required_global_attrs)
     if optional:
         remove_root ^= set(optional_root_vars)
-    remove_root ^= {"sweep_number", "fixed_angle"}
-    remove_root &= var
-    root = ds.drop_vars(remove_root)
 
     # rename variables
     # todo: find a more easy method not iterating over all variables
@@ -69,27 +83,13 @@ def _get_required_root_dataset(ds, optional=True):
         rename = optional_root_vars.get(k, None)
         if rename:
             root = root.rename_vars({k: rename})
-
-    # keep only defined mandatory and defined optional attributes per default
-    attrs = root.attrs.keys()
-    remove_attrs = set(attrs) ^ set(required_global_attrs)
+    remove_root &= var
+    remove_root = set(var) ^ set(required_root_vars)
     if optional:
         remove_attrs ^= set(optional_root_attrs)
-    for k in remove_attrs:
-        root.attrs.pop(k, None)
-
-    # handle sweep variables and dimension
-    root = root.rename_vars(
-        {"sweep_number": "sweep_group_name", "fixed_angle": "sweep_fixed_angle"}
-    )
-    root["sweep_group_name"].values = np.array(
-        [f"sweep_{i}" for i in root["sweep_group_name"].values]
-    )
-    # fix dtype in encoding
-    root.sweep_group_name.encoding["dtype"] = root.sweep_group_name.dtype
+    remove_root ^= {"sweep_number", "fixed_angle"}
     # remove cf standard name
     root.sweep_group_name.attrs = []
-    return root
 
 
 def _get_sweep_groups(
