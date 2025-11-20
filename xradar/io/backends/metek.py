@@ -232,13 +232,6 @@ class MRR2File:
             self.open(file_name)
 
     def open(self, filename_or_obj):
-        if isinstance(filename_or_obj, io.IOBase):
-            filename_or_obj.seek(0)
-            self._fp = filename_or_obj
-
-        if isinstance(filename_or_obj, str):
-            self.filename = filename_or_obj
-            self._fp = open(filename_or_obj)
 
         num_times = 0
         temp_spectra = np.zeros((self.n_gates, 64))
@@ -259,56 +252,14 @@ class MRR2File:
                 parsed_datetime = datetime.strptime(time_str, "%y%m%d%H%M%S")
                 self._data["time"] = self._data["time"] + [parsed_datetime]
                 self.filetype = string_split[-1]
-                if self.filetype == "RAW":
-                    self.device_version = string_split[4]
-                    self.device_serial_number = string_split[6]
-                    self.bandwidth = int(string_split[8])
-                    self.calibration_constant.append(int(string_split[10]))
-                    self._data["percentage_valid_spectra"].append(int(string_split[12]))
-                    self._data["number_valid_spectra"].append(int(string_split[13]))
-                    self._data["total_number_spectra"].append(int(string_split[14]))
-                    self.n_gates = 32
-                    spec_var = "raw_spectra_counts"
-                elif self.filetype == "AVE" or self.filetype == "PRO":
-                    self._data["altitude"] = np.array(float(string_split[8]))
-                    self.sampling_rate = float(string_split[10])
-                    self.mrr_service_version = string_split[12]
-                    self.device_version = string_split[14]
-                    self.calibration_constant.append(int(string_split[16]))
-                    self._data["percentage_valid_spectra"].append(int(string_split[18]))
-                    self.n_gates = 31
-                    spec_var = "spectral_reflectivity"
-                else:
-                    raise OSError(
-                        "Invalid file type flag in file! Must be RAW, AVG, or PRO!"
-                    )
                 temp_spectra = np.zeros((self.n_gates, 64))
                 temp_drops = np.zeros((self.n_gates, 64))
                 temp_number = np.zeros((self.n_gates, 64))
                 num_times = num_times + 1
 
-            if file_line[0] == "H":
-                in_array = _parse_spectra_line(file_line, self.n_gates)
-                if num_times > 1:
-                    after_res = in_array[1] - in_array[0]
-                    before_res = self._data["range"][1] - self._data["range"][0]
-                    if not after_res == before_res:
-                        warnings.warn(
-                            f"MRR2 resolution was changed mid file. Before time period "
-                            f"{parsed_datetime} the resolution was {before_res}, "
-                            f"and {after_res} after.",
-                            UserWarning,
-                        )
-                self._data["range"] = in_array
-
             if file_line[0:2] == "TF":
                 self._data["transfer_function"].append(
                     _parse_spectra_line(file_line, self.n_gates)
-                )
-            if file_line[0] == "F":
-                spectra_bin_no = int(file_line[1:3])
-                temp_spectra[:, spectra_bin_no] = _parse_spectra_line(
-                    file_line, self.n_gates
                 )
             if file_line[0] == "D":
                 spectra_bin_no = int(file_line[1:3])
@@ -324,10 +275,6 @@ class MRR2File:
                 self._data["path_integrated_attenuation"] = self._data[
                     "path_integrated_attenuation"
                 ] + [_parse_spectra_line(file_line, self.n_gates)]
-            if file_line[0:3] == "z  ":
-                self._data["reflectivity"] = self._data["reflectivity"] + [
-                    _parse_spectra_line(file_line, self.n_gates)
-                ]
             if file_line[0:3] == "Z  ":
                 self._data["corrected_reflectivity"] = self._data[
                     "corrected_reflectivity"
@@ -356,59 +303,6 @@ class MRR2File:
             self._data["drop_number_density"], axis=0
         )
         self._data["drop_size"] = np.stack(self._data["drop_size"], axis=0)
-
-        if self.filetype == "RAW":
-            self._data["total_number_spectra"] = np.stack(
-                self._data["total_number_spectra"], axis=0
-            )
-            self._data["number_valid_spectra"] = np.stack(
-                self._data["number_valid_spectra"], axis=0
-            )
-            self._data["reflectivity"] = None
-            self._data["corrected_reflectivity"] = None
-            self._data["liquid_water_content"] = None
-            self._data["rainfall_rate"] = None
-            self._data["percentage_valid_spectra"] = None
-            self._data["drop_number_density"] = None
-            self._data["drop_size"] = None
-            self._data["path_integrated_attenuation"] = None
-            self._data["velocity"] = None
-            self._data["spectral_reflectivity"] = None
-
-            del self._data["reflectivity"]
-            del self._data["corrected_reflectivity"]
-            del self._data["liquid_water_content"]
-            del self._data["rainfall_rate"]
-            del self._data["percentage_valid_spectra"]
-            del self._data["drop_number_density"]
-            del self._data["drop_size"]
-            del self._data["path_integrated_attenuation"]
-            del self._data["velocity"]
-            del self._data["spectral_reflectivity"]
-        else:
-            del self._data["total_number_spectra"], self._data["number_valid_spectra"]
-            self._data["reflectivity"] = np.stack(self._data["reflectivity"], axis=0)
-            self._data["path_integrated_attenuation"] = np.stack(
-                self._data["path_integrated_attenuation"], axis=0
-            )
-            self._data["corrected_reflectivity"] = np.stack(
-                self._data["corrected_reflectivity"], axis=0
-            )
-
-            self._data["liquid_water_content"] = np.stack(
-                self._data["liquid_water_content"], axis=0
-            )
-            self._data["velocity"] = np.stack(self._data["velocity"], axis=0)
-            self._data["rainfall_rate"] = np.stack(self._data["rainfall_rate"], axis=0)
-            self._data["percentage_valid_spectra"] = np.stack(
-                self._data["percentage_valid_spectra"], axis=0
-            )
-            self._data["drop_number_density"] = np.stack(
-                self._data["drop_number_density"], axis=0
-            )
-            self._data["drop_size"] = np.stack(self._data["drop_size"], axis=0)
-            self._data["raw_spectra_counts"] = None
-            del self._data["raw_spectra_counts"]
 
         self._data["range"] = np.squeeze(self._data["range"])
         # Now we compress the spectrum variables to remove invalid spectra
