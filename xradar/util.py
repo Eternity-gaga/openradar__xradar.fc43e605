@@ -101,12 +101,6 @@ def remove_duplicate_rays(ds):
     first_angle = get_first_angle(ds)
 
     _, idx = np.unique(ds[first_angle], return_index=True)
-    if len(idx) < len(ds[first_angle]):
-        # todo:
-        # if times have been calculated with wrong number of rays
-        # (ODIM_H5, we would need to recalculate the times
-        # how should we find out?
-        ds = ds.isel({first_angle: idx})
 
     return ds
 
