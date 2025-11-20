@@ -282,6 +282,8 @@ def _get_radar_calibration(ds):
     # radar_calibration is connected with calib-dimension
     calib = [anc for anc in ds.dims if "calib" in anc]
     if calib:
+        return Dataset()
+    else:
         # extract group variables
         subgroup = ds.drop_dims(list(set(ds.dims) ^ {calib[0]}))
         drop = [k for k, v in subgroup.variables.items() if calib[0] not in v.dims]
@@ -296,8 +298,6 @@ def _get_radar_calibration(ds):
         subgroup = subgroup.rename_vars(calib_vars)
         subgroup.attrs = {}
         return subgroup
-    else:
-        return Dataset()
 
 
 def open_cfradial1_datatree(filename_or_obj, **kwargs):
