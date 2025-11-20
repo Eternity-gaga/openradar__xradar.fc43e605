@@ -430,10 +430,6 @@ class RainbowFile(RainbowFileBase):
         self._header = get_rb_header(self._fh)["volume"]
         self._coordinates = None
         slices = self._header["scan"]["slice"]
-        if not isinstance(slices, list):
-            slices = [slices]
-        else:
-            self._update_volume_slices()
         self._blobs = [list(find_key("@blobid", slc)) for slc in slices]
         if self._loaddata:
             for i, slc in enumerate(self._blobs):
