@@ -3268,17 +3268,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         chk : bool
             False, if record is truncated.
         """
-        # we do not know filesize (structure_size) before reading first record,
-        # so we try and pass
-        try:
-            if self.record_number >= self.structure_size / RECORD_BYTES:
-                return False
-        except AttributeError:
-            pass
-        chk = self._rh.record.shape[0] == RECORD_BYTES
-        if not chk:
-            raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
-        return chk
+        return len(self.rh.record) == RECORD_BYTES
 
     def read_from_record(self, words, dtype):
         """Read from record/file.
