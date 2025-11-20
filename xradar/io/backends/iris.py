@@ -3455,13 +3455,13 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         j = -1
         for i in range(ray_count):
             if idx is not None:
+                recnum, recoff = self.get_ray(single_data, skip=True)
+            else:
                 if (i % data_type_count) == idx:
                     recnum, recoff = self.get_ray(raw_data[j])
                     j += 1
                 else:
                     recnum, recoff = self.get_ray(single_data, skip=True)
-            else:
-                recnum, recoff = self.get_ray(single_data, skip=True)
             rnums[i] = recnum
             roffs[i] = recoff
 
