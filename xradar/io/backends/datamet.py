@@ -378,7 +378,7 @@ class DataMetStore(AbstractDataStore):
         return FrozenDict(attributes)
 
 
-class DataMetBackendEntrypoint(BackendEntrypoint):
+class DataMetBackendEntrypoint():
     """Xarray BackendEntrypoint for DataMet data."""
 
     description = "Open DataMet files in Xarray"
