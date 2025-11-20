@@ -251,9 +251,6 @@ class HplFile:
         """
 
         transition_threshold_azi = kwargs.pop("transition_threshold_azi", 0.01)
-        transition_threshold_el = kwargs.pop("transition_threshold_el", 0.005)
-        round_azi = kwargs.pop("round_azi", 1)
-        round_el = kwargs.pop("round_el", 1)
         latitude = kwargs.pop("latitude", 0)
         longitude = kwargs.pop("longitude", 0)
         altitude = kwargs.pop("altitude", 0)
@@ -277,10 +274,6 @@ class HplFile:
         data_unsorted["time"] = time
         data_unsorted["intensity"] = data_temp["intensity"].T
         data_unsorted["mean_doppler_velocity"] = data_temp["radial_velocity"].T
-        data_unsorted["backscatter"] = data_temp["beta"].T
-        data_unsorted["spectral_width"] = data_temp["spectral_width"].T
-        data_unsorted["range"] = data_temp["center_of_gates"]
-        data_unsorted["pitch"] = data_temp["pitch"]
         data_unsorted["roll"] = data_temp["roll"]
         data_unsorted["azimuth"] = np.round(data_temp["azimuth"], round_azi)
         data_unsorted["elevation"] = np.round(data_temp["elevation"], round_el)
@@ -293,7 +286,6 @@ class HplFile:
         diff_elevation = np.pad(
             np.diff(data_unsorted["elevation"], axis=0), pad_width=(1, 0)
         )
-        where_unique = np.argwhere(diff_elevation <= transition_threshold_el)
         unique_elevations = np.unique(data_unsorted["elevation"][where_unique])
         unique_elevations = unique_elevations[np.isfinite(unique_elevations)]
         counts = np.zeros_like(unique_elevations)
@@ -306,8 +298,7 @@ class HplFile:
         if np.sum(np.abs(diff_azimuth) > transition_threshold_azi) <= 2 and not np.all(
             data_unsorted["elevation"] == 90.0
         ):
-            data_unsorted["sweep_mode"] = "rhi"
-            n_sweeps = 1
+            pass
         elif np.all(data_unsorted["elevation"] == 90.0):
             data_unsorted["sweep_mode"] = "vertical_pointing"
             n_sweeps = 1
@@ -325,9 +316,6 @@ class HplFile:
             non_transitions = (
                 np.argwhere(np.abs(diff_azimuth) <= transition_threshold_azi) + 1
             )
-            unique_elevations = np.unique(
-                data_unsorted["azimuth"][np.squeeze(non_transitions)]
-            )
             data_unsorted["fixed_angle"] = unique_elevations
         elif (
             data_unsorted["sweep_mode"] == "azimuth_surveillance"
@@ -338,16 +326,10 @@ class HplFile:
 
         # These are not provided in the .hpl file, so user must specify
         data_unsorted["latitude"] = np.array(latitude)
-        data_unsorted["longitude"] = np.array(longitude)
         data_unsorted["altitude"] = np.array(altitude)
-        data_unsorted["sweep_mode"] = np.array(
-            data_unsorted["sweep_mode"], dtype="|S32"
-        )
-        start_indicies = []
-        end_indicies = []
         for i, t in enumerate(data_unsorted["fixed_angle"]):
             if data_unsorted["sweep_mode"] == b"rhi":
-                where_in_sweep = np.argwhere(data_unsorted["azimuth"] == t)
+                pass
             else:
                 where_in_sweep = np.argwhere(data_unsorted["elevation"] == t)
             start_indicies.append(int(where_in_sweep.min()))
@@ -359,7 +341,6 @@ class HplFile:
         data_unsorted["antenna_transition"] = transitions
         self._data = OrderedDict()
         for i in range(len(data_unsorted["fixed_angle"])):
-            sweep_dict = OrderedDict()
             time_inds = slice(
                 data_unsorted["sweep_start_ray_index"][i],
                 data_unsorted["sweep_end_ray_index"][i],
@@ -370,17 +351,14 @@ class HplFile:
                 if k == "fixed_angle":
                     sweep_dict["sweep_fixed_angle"] = data_unsorted["fixed_angle"][i]
                 elif k == "sweep_number":
-                    sweep_dict["sweep_group_name"] = np.array(f"sweep_{i - 1}")
                     sweep_dict["sweep_number"] = np.array(i - 1)
                 elif len(variable_attr_dict[k]["dims"]) == 0:
                     sweep_dict[k] = data_unsorted[k]
                 elif variable_attr_dict[k]["dims"][0] == "time":
                     sweep_dict[k] = data_unsorted[k][time_inds]
                 else:
-                    sweep_dict[k] = data_unsorted[k]
+                    pass
             self._data[f"sweep_{i}"] = sweep_dict
-        self._data["sweep_number"] = data_unsorted["sweep_number"]
-        self._data["fixed_angle"] = data_unsorted["fixed_angle"]
 
     def get_sweep(self, sweep_number, moments=None):
         if moments is None:
