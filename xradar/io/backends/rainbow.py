@@ -514,12 +514,22 @@ class RainbowFile(RainbowFileBase):
 
     @property
     def site_coords(self):
-        si = self.sensorinfo
-        return (
-            float(_get_dict_value(si, "lon", "@lon")),
-            float(_get_dict_value(si, "lat", "@lat")),
-            float(_get_dict_value(si, "alt", "@alt")),
-        )
+        """Get radar site coordinates (longitude, latitude, altitude).
+
+        Returns
+        -------
+        tuple
+            (longitude, latitude, altitude) in degrees and meters
+        """
+        sensor = self.sensorinfo
+        if sensor is None:
+            return (0.0, 0.0, 0.0)
+    
+        lon = float(sensor["lon"])
+        lat = float(sensor["lat"])
+        alt = float(sensor["alt"])
+    
+        return (lon, lat, alt)
 
     def _get_rbdict_value(self, rbdict, name, dtype=None, default=None):
         value = rbdict.get(name, None)
