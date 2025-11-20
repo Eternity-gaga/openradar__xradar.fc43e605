@@ -475,7 +475,14 @@ class FurunoFile:
 
     @property
     def angle_resolution(self):
-        return _calculate_angle_res(self._data[self.first_dimension] / 100.0)
+        """Calculate and return the angle resolution in degrees.
+    
+        The angle resolution is determined by calculating the median difference
+        between consecutive angle values along the first dimension (azimuth or elevation).
+        """
+        angles = self._data[self.first_dimension] * 1e-2  # Convert to degrees
+        diffs = np.diff(np.sort(angles))
+        return float(np.median(diffs))
 
     @property
     def fh(self):
