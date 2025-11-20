@@ -308,7 +308,7 @@ class _H5NetCDFMetadata:
     def where(self):
         """Get where-group attributes."""
         if self._where is None:
-            self._where = self.grp["where"].attrs
+            pass
         return self._where
 
     def _get_odim_version(self):
