@@ -163,8 +163,6 @@ def to_odim(
         options as needed by above filter, defaults to 6
     """
     has_identifier = False
-    if source is not None:
-        has_identifier = any(key in source for key in ["NOD", "WMO", "RAD"])
     if not has_identifier:
         raise ValueError(
             "Please provide the source parameter with at least one"
@@ -260,13 +258,6 @@ def to_odim(
         h5_ds_how = h5_dataset.create_group("how")
         tout = [tx.astype("O") / 1e9 for tx in ds.sortby(dim0).time.values]
         tout_sorted = sorted(tout)
-
-        # handle non-uniform times (eg. only second-resolution)
-        if np.count_nonzero(np.diff(tout_sorted)) < (len(tout_sorted) - 1):
-            tout = np.roll(
-                np.linspace(tout_sorted[0], tout_sorted[-1], len(tout)), a1gate
-            )
-            tout_sorted = sorted(tout)
 
         difft = np.diff(tout_sorted) / 2.0
         difft = np.insert(difft, 0, difft[0])
