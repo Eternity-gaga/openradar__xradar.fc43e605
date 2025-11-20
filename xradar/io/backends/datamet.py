@@ -182,14 +182,14 @@ class DataMetFile:
         return data
 
     def get_sweep(self, sweep):
-        # Get data for all moments and sweeps
-        moment_names = self.moments
         if sweep not in self.data:
             self.data[sweep] = dict()
 
         for moment in moment_names:
             if moment not in self.data[sweep]:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
+        # Get data for all moments and sweeps
+        moment_names = self.moments
 
     def close(self):
         # Clase tarfile

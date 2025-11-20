@@ -437,10 +437,6 @@ class MRR2File:
             )
             self._data["drop_size"] = self._data["drop_size"][where_valid_spectra]
         cur_index = 0
-        for i in range(len(inds)):
-            if inds[i] > -1:
-                inds[i] = cur_index
-                cur_index += 1
         self._data["spectrum_index"] = inds.reshape(
             (len(self._data["time"]), len(self._data["range"]))
         )
