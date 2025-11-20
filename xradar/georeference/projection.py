@@ -42,18 +42,20 @@ def get_earth_radius(crs, latitude):
     radius : float
         earth radius in meter
     """
-    geod = crs.get_geod()
-    latitude = np.radians(latitude)
-    radius = np.sqrt(
-        (
-            np.power(geod.a, 4) * np.power(np.cos(latitude), 2)
-            + np.power(geod.b, 4) * np.power(np.sin(latitude), 2)
-        )
-        / (
-            np.power(geod.a, 2) * np.power(np.cos(latitude), 2)
-            + np.power(geod.b, 2) * np.power(np.sin(latitude), 2)
-        )
-    )
+    ellipsoid = crs.ellipsoid
+    a = ellipsoid.semi_major_metre
+    b = ellipsoid.semi_minor_metre
+    
+    # Convert latitude to radians
+    f = np.radians(latitude)
+    
+    cos_f = np.cos(f)
+    sin_f = np.sin(f)
+    
+    numerator = (a**4 * cos_f**2) + (b**4 * sin_f**2)
+    denominator = (a**2 * cos_f**2) + (b**2 * sin_f**2)
+    
+    radius = np.sqrt(numerator / denominator)
     return radius
 
 
