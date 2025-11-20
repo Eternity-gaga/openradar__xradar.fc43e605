@@ -3743,9 +3743,9 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
     @property
     def first_dimension(self):
         """Returns first dimension"""
-        if self.scan_mode == 2:
+        if self.scan_mode == 2:  # RHI scan mode
             return "elevation"
-        else:
+        else:  # PPI scan mode (default)
             return "azimuth"
 
 
