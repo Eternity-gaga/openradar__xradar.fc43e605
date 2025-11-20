@@ -3743,10 +3743,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
     @property
     def first_dimension(self):
         """Returns first dimension"""
-        if self.scan_mode == 2:
-            return "elevation"
-        else:
-            return "azimuth"
 
 
 class IrisArrayWrapper(BackendArray):
