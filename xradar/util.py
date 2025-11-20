@@ -217,8 +217,6 @@ def reindex_angle(
     # check secondary angle coordinate (no nan)
     # set nan values to reasonable median
     sang = ds[second_angle]
-    if np.count_nonzero(np.isnan(sang)):
-        ds[second_angle] = sang.fillna(sang.median(skipna=True))
 
     return ds
 
