@@ -3629,7 +3629,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
         """
         if self._rawdata:
             return data
-        kw = {}
         if prod["func"]:
             try:
                 kw.update(prod["fkw"])
@@ -3649,8 +3648,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
                 if prod["func"] == decode_kdp:
                     kw.update({"wavelength": wavelength / 100})
                     return prod["func"](data, **kw)
-
-                prf = self.product_hdr["product_end"]["prf"]
                 nyquist = wavelength * prf / (10000.0 * 4.0)
                 if prod["func"] == decode_vel:
                     nyquist *= (
