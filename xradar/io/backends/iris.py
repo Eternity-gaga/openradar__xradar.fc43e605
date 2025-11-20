@@ -3054,10 +3054,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
             return data
         kw = {}
         if prod["func"]:
-            try:
-                kw.update(prod["fkw"])
-            except KeyError:
-                pass
             # this doesn't work for ingest data files
             # if get_dtype_size(prod['dtype']) == 1:
             #    dtype = '(2,) {0}'.format(prod['dtype'])
