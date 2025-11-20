@@ -236,108 +236,44 @@ def extract_angle_parameters(ds):
     angle_dict : dict
         Dictionary with parameters.
     """
-    angle_dict = {}
-
-    # 1. get first and second angle (az/el)
-    first_angle = get_first_angle(ds)
-    second_angle = get_second_angle(ds)
-    angle_dict.update(first_angle=first_angle, second_angle=second_angle)
-
-    # 2. keep min/max angle and time
-    min_angle = ds[first_angle].min(skipna=True)
-    max_angle = ds[first_angle].max(skipna=True)
-    min_time = ds.time.min(skipna=True)
-    max_time = ds.time.max(skipna=True)
-    angle_dict.update(
-        min_angle=min_angle.values,
-        max_angle=max_angle.values,
-        min_time=min_time.values,
-        max_time=max_time.values,
-    )
-
-    # 3. get unique angles
-    unique_angles = np.unique(ds[first_angle])
-
-    # check if azimuth can be sorted
-    # check if time can be sorted
-    angles_are_unique = len(unique_angles) == ds[first_angle].size
-    times_are_unique = len(np.unique(ds.time)) == ds.time.size
-    angle_dict.update(
-        angles_are_unique=angles_are_unique, times_are_unique=times_are_unique
-    )
-
-    # 4. get index and value of first measured angle, aka a1gate
-    a1gate_idx = ds.time.argmin(first_angle).values
-    a1gate_val = ds.time.idxmin(first_angle).values
-    angle_dict.update(a1gate_idx=a1gate_idx, a1gate_val=a1gate_val)
-
-    # 5. angle differences
-    fdim = ds[first_angle]
-    diff = fdim.diff(first_angle)
-
-    # this captures different angle spacing
-    # catches also missing rays and double rays
-    # and other erroneous ray alignments which result in different first_angle values
-
-    # 6. this finds the median of those diff-values which are over some quantile
-    # in fact this removes angle differences which are too small
-    # calculate std/median
-    # see GH112, if we get further issues, we might add a warning here in the future
-    std = diff.std(skipna=True)
-    median = diff.median(skipna=True)
-    # remove values above and below std (centered around median), calculate median
-    median_diff = diff.where(
-        (diff >= (median - std)) & (diff <= (median + std))
-    ).median(skipna=True)
-
-    # unique differences
-    diffset = set(diff.values)
-    # if there are more than 1 unique angle differences that means
-    # non-uniform angle spacing
-    uniform_angle_spacing = len(diffset) == 1
-    angle_dict.update(uniform_angle_spacing=uniform_angle_spacing)
-
-    # 7. ascending/descending/direction
-    # PPI ascending CW, descending CCW
-    ascending = median_diff > 0
-    direction = 1 if ascending else -1
-    angle_dict.update(ascending=ascending.values, direction=direction)
-
-    # 8. calculate angle resolution from median_diff and rounding
-    angle_res = np.round(median_diff, decimals=2)
-    angle_dict.update(angle_res=angle_res.values)
-
-    # 9. start/stop angle
-    # so for PPI we assume 0 to 360, for RHI range we try to guess it from the values
-    # unfortunately this doesn't work if rays are missing at start or end of the sweep
-    # so we need to have the possibility to override
-    # also accounts for direction of sweep (CW/CCW, up/down)
-    mode = ds.sweep_mode
-    if mode == "azimuth_surveillance":
-        start_ang = 0
-        stop_ang = 360
-    elif mode == "rhi":
-        # start/stop angle, round to nearest multiple of angle_res
-        start_ang = int(np.round(min_angle / angle_res) * angle_res)
-        stop_ang = int(np.round(max_angle / angle_res) * angle_res)
-
-    start_ang, stop_ang = (start_ang, stop_ang)[::direction]
-    angle_dict.update(start_angle=start_ang, stop_angle=stop_ang)
-
-    # 10. expected angle span
-    expected_angle_span = abs(stop_ang - start_ang)
-    angle_dict.update(expected_angle_span=expected_angle_span)
-
-    # 11. incomplete sweep
-    missing_rays = (angle_res * fdim.size) < expected_angle_span
-    excess_rays = (angle_res * fdim.size) > expected_angle_span
-    angle_dict.update(missing_rays=missing_rays.values, excess_rays=excess_rays.values)
-
-    # 12. expected number of rays
-    expected_number_rays = int(np.round(expected_angle_span / angle_res, decimals=0))
-    angle_dict.update(expected_number_rays=expected_number_rays)
-
-    return angle_dict
+    # Get the primary angle dimension (azimuth or elevation)
+    angle_dim = get_first_angle(ds)
+    angles = ds[angle_dim].values
+    
+    # Calculate angle differences to find resolution and direction
+    diffs = np.diff(angles)
+    
+    # Handle wrap-around for 360 degree angles (e.g., azimuth)
+    wrapped_diffs = np.where(diffs < -180, diffs + 360, diffs)
+    wrapped_diffs = np.where(wrapped_diffs > 180, wrapped_diffs - 360, wrapped_diffs)
+    
+    # Get angle resolution (minimum absolute difference)
+    angle_res = np.min(np.abs(wrapped_diffs))
+    
+    # Determine direction (1 for clockwise, -1 for counter-clockwise)
+    if len(wrapped_diffs) > 0:
+        direction = 1 if np.mean(wrapped_diffs) > 0 else -1
+    else:
+        direction = 1  # default to clockwise if can't determine
+    
+    # Get start and stop angles
+    start_angle = angles[0]
+    stop_angle = angles[-1]
+    
+    # Handle wrap-around cases
+    if angle_dim == 'azimuth':
+        if stop_angle < start_angle and direction == 1:
+            stop_angle += 360
+        elif stop_angle > start_angle and direction == -1:
+            start_angle += 360
+    
+    return {
+        'angle_dim': angle_dim,
+        'start_angle': start_angle,
+        'stop_angle': stop_angle,
+        'angle_res': angle_res,
+        'direction': direction
+    }
 
 
 def _trailing_zeros(da, digits=16, dim=0):
