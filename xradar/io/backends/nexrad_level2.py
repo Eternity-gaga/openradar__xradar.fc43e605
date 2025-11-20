@@ -787,10 +787,20 @@ class NEXRADLevel2File(NEXRADRecordFile):
         chk : bool
             False, if record is truncated.
         """
-        chk = self._rh.record.shape[0] == self.record_size
-        if not chk:
-            raise EOFError(f"Unexpected file end detected at record {self.rh.recnum}")
-        return chk
+        # Check if the current record's size matches the expected size
+        # The record should be at least as large as the message header
+        if self.rh.size < LEN_MSG_HEADER:
+            return False
+    
+        # For compressed records, we need to check against the stored record size
+        if self.is_compressed:
+            return self.rh.size >= self.record_size
+        else:
+            # For uncompressed records, check against standard RECORD_BYTES
+            # unless it's a message 31 which can be variable length
+            if self.rh.message_header.get('type', 0) == 31:
+                return True  # Message 31 can be variable length
+            return self.rh.size >= RECORD_BYTES
 
 
 # Figure 1 in Interface Control Document for the Archive II/User
