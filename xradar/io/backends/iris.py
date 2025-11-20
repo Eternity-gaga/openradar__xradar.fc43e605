@@ -448,13 +448,27 @@ def _check_identifier(identifier):
 
 @contextlib.contextmanager
 def _get_iris_memmap_handle(filename):
-    if isinstance(filename, str):
-        yield np.memmap(open(filename, "rb"), mode="r")
-    elif isinstance(filename, io.BytesIO):
-        # only read first record
-        yield np.frombuffer(filename.read(RECORD_BYTES), dtype=np.uint8)
-    else:
-        yield filename
+    """Context manager for opening IRIS files as memory-mapped arrays.
+
+    Parameters
+    ----------
+    filename : str
+        Path to IRIS file
+
+    Returns
+    -------
+    contextmanager
+        Yields a numpy.memmap object of the file contents
+    """
+    @contextlib.contextmanager
+    def iris_memmap():
+        fp = open(filename, 'rb')
+        try:
+            yield np.memmap(fp, mode='r')
+        finally:
+            fp.close()
+    
+    return iris_memmap()
 
 
 def _check_iris_file(filename):
