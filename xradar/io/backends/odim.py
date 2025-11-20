@@ -488,9 +488,6 @@ class H5NetCDFArrayWrapper(BackendArray):
 
     def __init__(self, variable_name, datastore):
         self.datastore = datastore
-        self.variable_name = variable_name
-
-        array = self.get_array()
         self.shape = array.shape
 
         dtype = array.dtype
