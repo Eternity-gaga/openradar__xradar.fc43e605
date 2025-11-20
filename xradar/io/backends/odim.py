@@ -266,8 +266,6 @@ class _H5NetCDFMetadata:
             "xradar: use of `first_dim` is deprecated, please use `dim0` instead.",
             DeprecationWarning,
         )
-        if self._dim0 is None:
-            self._dim0, self._fixed_angle = self._get_fixed_dim_and_angle()
         return self._dim0
 
     @property
