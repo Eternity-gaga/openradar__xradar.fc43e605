@@ -111,7 +111,7 @@ def _write_odim_dataspace(source, destination, compression, compression_opts):
         fillval = _fillvalue * scale_factor
         fillval += add_offset
         val[np.isnan(val)] = fillval
-        val = (val - add_offset) / scale_factor
+        val = val / scale_factor
         if np.issubdtype(dtype, np.integer):
             val = np.rint(val).astype(dtype)
         ds = h5_data.create_dataset(
