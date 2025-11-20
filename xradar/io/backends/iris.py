@@ -3593,6 +3593,13 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             sweep_data["dtime"] = raw_data[:, 5]
 
     def get_sweep(self, sweep_number, moments):
+        sweep = self.data[sweep_number]
+
+        # get selected data type names
+        selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
+
+        for moment in selected:
+            self.get_moment(sweep_number, moment)
         """Load a single sweep.
 
         Parameters
@@ -3603,13 +3610,6 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             Data Types to retrieve.
 
         """
-        sweep = self.data[sweep_number]
-
-        # get selected data type names
-        selected = [k for k in sweep["ingest_data_hdrs"].keys() if k in moments]
-
-        for moment in selected:
-            self.get_moment(sweep_number, moment)
 
     def decode_data(self, data, prod):
         """Decode data according given prod-dict.
