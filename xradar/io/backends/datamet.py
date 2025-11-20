@@ -182,14 +182,14 @@ class DataMetFile:
         return data
 
     def get_sweep(self, sweep):
-        # Get data for all moments and sweeps
-        moment_names = self.moments
         if sweep not in self.data:
             self.data[sweep] = dict()
 
         for moment in moment_names:
             if moment not in self.data[sweep]:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
+        # Get data for all moments and sweeps
+        moment_names = self.moments
 
     def close(self):
         # Clase tarfile
@@ -277,7 +277,7 @@ class DataMetStore(AbstractDataStore):
             maxval = float(maxval)
             top = 255
             bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
+            scale_factor = maxval / (top - bottom)
 
         mname = datamet_mapping.get(mom, mom)
         mapping = sweep_vars_mapping.get(mname, {})
@@ -434,13 +434,13 @@ class DataMetBackendEntrypoint(BackendEntrypoint):
         # handling first dimension
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
         if first_dim == "auto":
-            if "time" in ds.dims:
-                ds = ds.swap_dims({"time": dim0})
-            ds = ds.sortby(dim0)
-        else:
             if "time" not in ds.dims:
                 ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
+        else:
+            if "time" in ds.dims:
+                ds = ds.swap_dims({"time": dim0})
+            ds = ds.sortby(dim0)
 
         # assign geo-coords
         if site_coords:
