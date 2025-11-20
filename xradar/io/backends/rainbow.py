@@ -793,7 +793,7 @@ class RainbowStore(AbstractDataStore):
         return FrozenDict()
 
 
-class RainbowBackendEntrypoint(BackendEntrypoint):
+class RainbowBackendEntrypoint():
     """Xarray BackendEntrypoint for Rainbow5 data."""
 
     description = "Open Rainbow5 files in Xarray"
