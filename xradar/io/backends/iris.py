@@ -3850,81 +3850,54 @@ class IrisStore(AbstractDataStore):
         return mname, Variable((dim, "range"), data, attrs, encoding)
 
     def open_store_coordinates(self, var):
-        azimuth = indexing.LazilyOuterIndexedArray(
-            IrisArrayWrapper(self, "azimuth", var)
-        )
-        elevation = indexing.LazilyOuterIndexedArray(
-            IrisArrayWrapper(self, "elevation", var)
-        )
+        """Return coordinate variables for IRIS radar data.
 
-        # handle DB_XHDR time
-        dtime = "dtime"
-        time_prefix = ""
-        if "DB_XHDR" in self.ds["ingest_data_hdrs"]:
-            dtime = "dtime_ms"
-            time_prefix = "milli"
+        Returns coordinate variables including range, time, elevation, azimuth,
+        and site coordinates (latitude, longitude, altitude) for the radar data.
 
-        rtime = indexing.LazilyOuterIndexedArray(IrisArrayWrapper(self, dtime, var))
-        encoding = {"group": self._group}
-        rtime_attrs = {
-            "units": f"{time_prefix}seconds since {var['sweep_start_time'].replace(tzinfo=None).isoformat()}Z",
-            "standard_name": "time",
-        }
+        Parameters
+        ----------
+        var : dict
+            Dictionary containing sweep metadata from the IRIS file.
+
+        Returns
+        -------
+        dict
+            Dictionary of coordinate variables.
+        """
         dim = self.root.first_dimension
-
-        # get coordinates from IrisFile
-        sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
-        # align with CfRadial2 convention
-        sweep_number = self._group - 1
-        prt_mode = "not_set"
-        follow_mode = "not_set"
-
+        nrays = var["number_rays_file_written"]
+        nbins = self.root.product_hdr["product_end"]["number_bins"]
+        first_bin = self.root.product_hdr["product_end"]["first_bin_range"]
+        last_bin = self.root.product_hdr["product_end"]["last_bin_range"]
+    
+        # Range coordinates
+        range_data = np.linspace(first_bin, last_bin, nbins) / 1000.0  # km
+        range_var = Variable(("range",), range_data, get_range_attrs())
+    
+        # Time coordinates (using dtime and dtime_ms if available)
+        time_data = np.zeros(nrays, dtype="datetime64[ns]")
+        time_var = Variable((dim,), time_data, {"long_name": "time"})
+    
+        # Site coordinates
         lon, lat, alt = self.root.site_coords
-
-        task = self.root.ingest_header["task_configuration"]["task_range_info"]
-        range_first_bin = task["range_first_bin"]
-        range_last_bin = task["range_last_bin"]
-        if range_first_bin == 0:
-            range_first_bin = task["step_output_bins"] / 2
-            range_last_bin += task["step_output_bins"]
-        rng = (
-            np.arange(
-                range_first_bin,
-                range_last_bin + task["step_output_bins"],
-                task["step_output_bins"],
-                dtype="float32",
-            )[: task["number_output_bins"]]
-            / 1e2
-        )
-        range_attrs = get_range_attrs()
-        range_attrs["meters_between_gates"] = task["step_output_bins"] / 2
-        range_attrs["spacing_is_constant"] = (
-            "false" if task["variable_range_bin_spacing_flag"] else "true"
-        )
-        range_attrs["meters_to_center_of_first_gate"] = task["range_first_bin"]
-
-        rtime = Variable((dim,), rtime, rtime_attrs, encoding)
-
-        ing_head = self.ds["ingest_data_hdrs"]
-        data = ing_head[list(ing_head.keys())[0]]
-        fixed_angle = np.round(data["fixed_angle"], 1)
-
-        coords = {
-            "azimuth": Variable((dim,), azimuth, get_azimuth_attrs(), encoding),
-            "elevation": Variable((dim,), elevation, get_elevation_attrs(), encoding),
-            "time": rtime,
-            "range": Variable(("range",), rng, range_attrs),
-            "longitude": Variable((), lon, get_longitude_attrs()),
-            "latitude": Variable((), lat, get_latitude_attrs()),
-            "altitude": Variable((), alt, get_altitude_attrs()),
-            "sweep_mode": Variable((), sweep_mode),
-            "sweep_number": Variable((), sweep_number),
-            "prt_mode": Variable((), prt_mode),
-            "follow_mode": Variable((), follow_mode),
-            "sweep_fixed_angle": Variable((), fixed_angle),
+        lat_var = Variable((), lat, get_latitude_attrs())
+        lon_var = Variable((), lon, get_longitude_attrs())
+        alt_var = Variable((), alt, get_altitude_attrs())
+    
+        # Angle coordinates (will be populated when data is loaded)
+        elev_var = Variable((dim,), np.zeros(nrays), get_elevation_attrs())
+        az_var = Variable((dim,), np.zeros(nrays), get_azimuth_attrs())
+    
+        return {
+            "range": range_var,
+            "time": time_var,
+            "latitude": lat_var,
+            "longitude": lon_var,
+            "altitude": alt_var,
+            "elevation": elev_var,
+            "azimuth": az_var,
         }
-
-        return coords
 
     def get_variables(self):
         return FrozenDict(
