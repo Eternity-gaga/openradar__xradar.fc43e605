@@ -453,8 +453,7 @@ class MRR2File:
         temp_spectra = None
 
     def close(self):
-        if self._fp is not None:
-            self._fp.close()
+        pass
 
     __del__ = close
 

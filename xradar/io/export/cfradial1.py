@@ -179,49 +179,39 @@ def _sweep_info_mapper(dtree):
     xarray.Dataset
         Dataset containing the specified sweep information variables.
     """
+    sweep_numbers = []
+    sweep_modes = []
+    fixed_angles = []
+    sweep_fixed_angles = []
+    prt_modes = []
+    follow_modes = []
+
+    for group_name in dtree.groups:
+        if "sweep" in group_name:
+            sweep_group = dtree[group_name]
+            sweep_numbers.append(sweep_group.sweep_number.values[0])
+            sweep_modes.append(sweep_group.sweep_mode.values[0])
+            if "fixed_angle" in sweep_group:
+                fixed_angles.append(sweep_group.fixed_angle.values[0])
+            if "sweep_fixed_angle" in sweep_group:
+                sweep_fixed_angles.append(sweep_group.sweep_fixed_angle.values[0])
+            if "prt_mode" in sweep_group:
+                prt_modes.append(sweep_group.prt_mode.values[0])
+            if "follow_mode" in sweep_group:
+                follow_modes.append(sweep_group.follow_mode.values[0])
+
     dataset = xr.Dataset()
-
-    sweep_vars = [
-        "sweep_number",
-        "sweep_mode",
-        "polarization_mode",
-        "prt_mode",
-        "follow_mode",
-        "sweep_fixed_angle",
-        "sweep_start_ray_index",
-        "sweep_end_ray_index",
-    ]
-
-    for var_name in sweep_vars:
-        var_data_list = [
-            (
-                np.unique(dtree[s][var_name].values[np.newaxis, ...])
-                if var_name in dtree[s]
-                else np.array([np.nan])
-            )
-            for s in dtree.groups
-            if "sweep" in s
-        ]
-
-        var_attrs_list = [
-            dtree[s][var_name].attrs if var_name in dtree[s] else {}
-            for s in dtree.groups
-            if "sweep" in s
-        ]
-
-        if not var_data_list:
-            var_data = np.array([np.nan])
-        else:
-            var_data = np.concatenate(var_data_list)
-
-        var_attrs = {}
-        for attrs in var_attrs_list:
-            var_attrs.update(attrs)
-
-        var_data_array = xr.DataArray(var_data, dims=("sweep",), attrs=var_attrs)
-        dataset[var_name] = var_data_array
-
-    dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
+    dataset["sweep_number"] = xr.DataArray(sweep_numbers, dims=("sweep",))
+    dataset["sweep_mode"] = xr.DataArray(sweep_modes, dims=("sweep",))
+    
+    if fixed_angles:
+        dataset["fixed_angle"] = xr.DataArray(fixed_angles, dims=("sweep",))
+    if sweep_fixed_angles:
+        dataset["sweep_fixed_angle"] = xr.DataArray(sweep_fixed_angles, dims=("sweep",))
+    if prt_modes:
+        dataset["prt_mode"] = xr.DataArray(prt_modes, dims=("sweep",))
+    if follow_modes:
+        dataset["follow_mode"] = xr.DataArray(follow_modes, dims=("sweep",))
 
     return dataset
 

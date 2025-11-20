@@ -263,32 +263,53 @@ class DataMetStore(AbstractDataStore):
         return self._acquire()
 
     def open_store_variable(self, mom):
+        """Open and return a variable from the store for a given moment.
+    
+        Parameters
+        ----------
+        mom : str
+            Name of the moment to open (e.g., 'CZ', 'V', etc.)
+        
+        Returns
+        -------
+        dict
+            Dictionary containing the variable name mapped to its xarray Variable
+        """
+        # Get metadata for this moment and sweep
+        mom_mdata = self.root.get_mom_metadata(mom, self._group)
+    
+        # Create array wrapper for lazy loading
+        array = DataMetArrayWrapper(self, mom)
+    
+        # Get standard name from mapping
+        standard_name = datamet_mapping.get(mom, mom)
+    
+        # Get attributes for this moment type
+        attrs = moment_attrs(standard_name)
+    
+        # Add specific metadata from the file
+        attrs.update({
+            "units": mom_mdata.get("units", ""),
+            "scale_factor": float(mom_mdata.get("scale_factor", 1.0)),
+            "add_offset": float(mom_mdata.get("add_offset", 0.0)),
+            "_FillValue": float(mom_mdata.get("missing_value", -9999.0)),
+        })
+    
+        # Create and return variable
         dim = self.root.first_dimension
-
-        data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
-        encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
-        add_offset = float(mom_metadata.get("offset") or 0.0)
-        scale_factor = float(mom_metadata.get("slope") or 1.0)
-        maxval = mom_metadata.get("maxval", None)
-
-        if maxval is not None:
-            maxval = float(maxval)
-            top = 255
-            bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
-
-        mname = datamet_mapping.get(mom, mom)
-        mapping = sweep_vars_mapping.get(mname, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
-        attrs["add_offset"] = add_offset
-        attrs["scale_factor"] = scale_factor
-        attrs["_FillValue"] = 0
-        attrs["coordinates"] = (
-            "elevation azimuth range latitude longitude altitude time"
+        var = Variable(
+            (dim, "range"),
+            array,
+            attrs,
+            encoding={
+                "group": self._group,
+                "scale_factor": float(mom_mdata.get("scale_factor", 1.0)),
+                "add_offset": float(mom_mdata.get("add_offset", 0.0)),
+                "_FillValue": float(mom_mdata.get("missing_value", -9999.0)),
+            },
         )
-        return {mname: Variable((dim, "range"), data, attrs, encoding)}
+    
+        return {standard_name: var}
 
     def open_store_coordinates(self, mom):
         scan_mdata = self.root.scan_metadata
