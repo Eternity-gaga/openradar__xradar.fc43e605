@@ -3487,110 +3487,61 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
 
         """
         sweep = self.data[sweep_number]
-
-        # create new sweep_data OrderedDict
-        if not sweep.get("sweep_data", False):
-            sweep["sweep_data"] = OrderedDict()
-
-        # check if moment exist and return early
-        data = sweep["sweep_data"].get(moment, False)
-        if data is not False:
-            return
-
-        all_types = list(sweep["ingest_data_hdrs"].keys())
-
-        # if coordinate is wanted, get from first moment
-        if moment in ["azimuth", "elevation", "dtime", "dtime_ms", "range"]:
-            moment = all_types[0]
-
-        idx = self.data_types.index(moment)
-        prod = self.data_types_dict[idx]
-        moment_num = all_types.index(moment)
-        moment_type = self.data_types_dict[moment_num]
-
-        phdr = self._product_hdr
-
-        rays = sweep["ingest_data_hdrs"][moment]["number_rays_file_expected"]
-        bins = phdr["product_end"]["number_bins"]
-
-        raw_data = np.zeros((rays, bins + 6), dtype="int16")
-
-        # get raw_data
-        if not sweep.get("ray_offsets", False):
-            self._get_ray_record_offsets_and_data(sweep_number, raw_data, idx=idx)
-        else:
-            for i, (rnum, roff) in enumerate(sweep["ray_offsets"][moment_type["name"]]):
-                if self.rh.recnum != rnum:
-                    self.init_record(rnum)
-                self.rh.pos = roff
-                self.get_ray(raw_data[i])
-
-        xhdr_type = phdr["product_configuration"]["product_specific_info"]["xhdr_type"]
-
-        data = raw_data[:, 6:]
-
-        # extended header contains exact ray times with ms resolution
-        if moment == "DB_XHDR":
-            if xhdr_type == 0:
-                ext_hdr = EXTENDED_HEADER_V0
-            elif xhdr_type == 1:
-                ext_hdr = EXTENDED_HEADER_V1
-            elif xhdr_type == 2:
-                ext_hdr = EXTENDED_HEADER_V2
-                warnings.warn(
-                    "xradar: Sigmet/Iris Extended Header V2 not implemented "
-                    "completely. The customer specified reminder will not be "
-                    "decoded. Please use `rawdata=True` to load undecoded data."
-                )
-            else:
-                raise ValueError(f"wradlib: unknown extended header type V{xhdr_type}")
-            len_ext_hdr = struct.calcsize(_get_fmt_string(ext_hdr))
-            dtype = _get_struct_dtype(ext_hdr)
-            if not self.rawdata:
-                data = data[:, : len_ext_hdr // 2].copy().view(dtype)
-
-        # remove missing rays marked as 0 in the following arrays
-        idx = np.where(raw_data[:, 4] != 0)[0]
-        if idx.size:
-            data = data[idx]
-            raw_data = raw_data[idx]
-
-        sweep_data = sweep["sweep_data"]
-
-        sweep_data[moment] = self.decode_data(data, prod)
-
-        # get millisecond times if available
-        if moment == "DB_XHDR":
-            sweep_data["dtime_ms"] = np.squeeze(data.T["dtime_ms"])
-
-        if sweep_data.get("azimuth", False) is False:
-            dec_data = self.decode_data(raw_data[:, :4], BIN2)
-            azi_start = dec_data[:, 0]
-            azi_stop = dec_data[:, 2]
-            # correct elevation for negative angles
-            # see https://github.com/wradlib/wradlib/issues/560
-            ele_start = dec_data[:, 1]
-            ele_start[ele_start > 180] -= 360
-            ele_stop = dec_data[:, 3]
-            ele_stop[ele_stop > 180] -= 360
-
-            # calculate beam center values
-            # find locations with reasonable difference
-            zero_index = np.where(azi_start - azi_stop > 5)
-            azi_stop2 = azi_stop.copy()
-            azi_stop2[zero_index[0]] += 360
-            az = (azi_start + azi_stop2) / 2.0
-            az[az >= 360] -= 360
-            el = (ele_start + ele_stop) / 2.0
-
-            sweep_data["azi_start"] = azi_start
-            sweep_data["azi_stop"] = azi_stop
-            sweep_data["azimuth"] = az
-            sweep_data["ele_start"] = ele_start
-            sweep_data["ele_stop"] = ele_stop
-            sweep_data["elevation"] = el
-            sweep_data["rbins"] = raw_data[:, 4]
-            sweep_data["dtime"] = raw_data[:, 5]
+    
+        # Check if moment exists in this sweep
+        if moment not in sweep["ingest_data_hdrs"]:
+            raise ValueError(f"Moment {moment} not found in sweep {sweep_number}")
+    
+        # Get moment info
+        moment_info = sweep["ingest_data_hdrs"][moment]
+        nrays = moment_info["number_rays_file_written"]
+        nbins = self.product_hdr["product_end"]["number_bins"]
+    
+        # Initialize data array
+        data = np.zeros((nrays, nbins), dtype="int16")
+    
+        # Get ray offsets for this moment
+        if "ray_offsets" not in sweep:
+            self._get_ray_record_offsets_and_data(sweep_number, data, idx=None)
+    
+        # Get the moment index in data types
+        moment_idx = list(sweep["ingest_data_hdrs"].keys()).index(moment)
+    
+        # Read each ray for this moment
+        for i in range(nrays):
+            recnum, recoff = sweep["ray_offsets"][moment][i]
+            self.init_record(recnum)
+            self.rh.pos = recoff
+        
+            # Read ray header
+            ray_header = _unpack_dictionary(
+                self.read_from_record(LEN_RAY_HEADER, "uint8"), 
+                RAY_HEADER, 
+                self.rawdata
+            )
+        
+            # Read ray data
+            ray_data = self.read_from_record(ray_header["rbins"], "int16")
+        
+            # Store in output array
+            data[i, :ray_header["rbins"]] = ray_data
+    
+        # Decode the data
+        prod = [v for v in self.data_types_dict if v["name"] == moment][0]
+        decoded_data = self.decode_data(data, prod)
+    
+        # Store in sweep data structure
+        if "data" not in sweep:
+            sweep["data"] = OrderedDict()
+        sweep["data"][moment] = {
+            "data": decoded_data,
+            "azi_start": np.array([h["azi_start"] for h in sweep["ray_headers"]]),
+            "ele_start": np.array([h["ele_start"] for h in sweep["ray_headers"]]),
+            "azi_stop": np.array([h["azi_stop"] for h in sweep["ray_headers"]]),
+            "ele_stop": np.array([h["ele_stop"] for h in sweep["ray_headers"]]),
+            "rbins": np.array([h["rbins"] for h in sweep["ray_headers"]]),
+            "dtime": np.array([h["dtime"] for h in sweep["ray_headers"]])
+        }
 
     def get_sweep(self, sweep_number, moments):
         """Load a single sweep.
