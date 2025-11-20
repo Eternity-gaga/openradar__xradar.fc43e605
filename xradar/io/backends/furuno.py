@@ -559,6 +559,18 @@ class FurunoStore(AbstractDataStore):
             return root
 
     def _acquire(self, needs_lock=True):
+        """Acquire access to the Furuno file data.
+    
+        Parameters
+        ----------
+        needs_lock : bool, optional
+            Whether to acquire a lock for thread-safe access, by default True
+        
+        Returns
+        -------
+        FurunoFile
+            The opened Furuno file object
+        """
         with self._manager.acquire_context(needs_lock) as root:
             return root
 
