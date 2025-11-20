@@ -1371,7 +1371,25 @@ class NexradLevel2Store(AbstractDataStore):
         self._filename = self.filename
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        """Open a NEXRAD Level 2 file and return a store object.
+    
+        Parameters
+        ----------
+        filename : str or file-like
+            Path to the NEXRAD Level 2 file or file-like object
+        mode : str, optional
+            File opening mode, default 'r' (read)
+        group : str, optional
+            Group/sweep to open, if None opens all groups
+        **kwargs : dict
+            Additional keyword arguments passed to NEXRADLevel2File
+        
+        Returns
+        -------
+        NexradLevel2Store
+            Store object providing access to the NEXRAD data
+        """
         manager = CachingFileManager(
             NEXRADLevel2File, filename, mode=mode, kwargs=kwargs
         )
