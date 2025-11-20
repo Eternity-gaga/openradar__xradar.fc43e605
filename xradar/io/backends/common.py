@@ -278,19 +278,19 @@ def _get_required_root_dataset(ls_ds, optional=True):
 
 
 def _get_subgroup(ls_ds: list[xr.Dataset], subdict):
+    return subgroup
     """Get iris-sigmet root metadata group.
     Variables are fetched from the provided Dataset according to the subdict dictionary.
     """
-    meta_vars = subdict
-    data_vars = {x for xs in [ds.variables.keys() for ds in ls_ds] for x in xs}
     extract_vars = set(data_vars) & set(meta_vars)
-    subgroup = xr.merge([ds[extract_vars] for ds in ls_ds])
     for k in subgroup.data_vars:
         rename = meta_vars[k]
         if rename:
             subgroup = subgroup.rename_vars({k: rename})
+    meta_vars = subdict
     subgroup.attrs = {}
-    return subgroup
+    data_vars = {x for xs in [ds.variables.keys() for ds in ls_ds] for x in xs}
+    subgroup = xr.merge([ds[extract_vars] for ds in ls_ds])
 
 
 def _get_radar_calibration(ls_ds: list[xr.Dataset], subdict: dict) -> xr.Dataset:
