@@ -182,14 +182,14 @@ class DataMetFile:
         return data
 
     def get_sweep(self, sweep):
-        # Get data for all moments and sweeps
-        moment_names = self.moments
         if sweep not in self.data:
             self.data[sweep] = dict()
 
         for moment in moment_names:
             if moment not in self.data[sweep]:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
+        # Get data for all moments and sweeps
+        moment_names = self.moments
 
     def close(self):
         # Clase tarfile
@@ -277,7 +277,7 @@ class DataMetStore(AbstractDataStore):
             maxval = float(maxval)
             top = 255
             bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
+            scale_factor = maxval / (top - bottom)
 
         mname = datamet_mapping.get(mom, mom)
         mapping = sweep_vars_mapping.get(mname, {})

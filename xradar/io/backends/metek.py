@@ -227,9 +227,6 @@ class MRR2File:
         self._data["latitude"] = np.array(np.nan)
         self.filename = None
         self.n_gates = 32
-        if not file_name == "":
-            self.filename = file_name
-            self.open(file_name)
 
     def open(self, filename_or_obj):
         if isinstance(filename_or_obj, io.IOBase):
@@ -469,9 +466,6 @@ class MRR2File:
     @property
     def fixed_angle(self):
         return self._data["elevation"]
-
-    def __enter__(self):
-        return self
 
     def __exit__(self, type, value, traceback):
         self.close()
