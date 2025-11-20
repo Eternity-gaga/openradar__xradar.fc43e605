@@ -347,9 +347,9 @@ class HplFile:
         end_indicies = []
         for i, t in enumerate(data_unsorted["fixed_angle"]):
             if data_unsorted["sweep_mode"] == b"rhi":
-                where_in_sweep = np.argwhere(data_unsorted["azimuth"] == t)
-            else:
                 where_in_sweep = np.argwhere(data_unsorted["elevation"] == t)
+            else:
+                where_in_sweep = np.argwhere(data_unsorted["azimuth"] == t)
             start_indicies.append(int(where_in_sweep.min()))
             end_indicies.append(int(where_in_sweep.max()))
         end_indicies = np.array(end_indicies)
