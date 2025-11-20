@@ -428,19 +428,6 @@ class GamicBackendEntrypoint(BackendEntrypoint):
             decode_vlen_strings=decode_vlen_strings,
         )
 
-        store_entrypoint = StoreBackendEntrypoint()
-
-        ds = store_entrypoint.open_dataset(
-            store,
-            mask_and_scale=mask_and_scale,
-            decode_times=decode_times,
-            concat_characters=concat_characters,
-            decode_coords=decode_coords,
-            drop_variables=drop_variables,
-            use_cftime=use_cftime,
-            decode_timedelta=decode_timedelta,
-        )
-
         # reassign azimuth/elevation/time coordinates
         ds = ds.assign_coords({"azimuth": ds.azimuth})
         ds = ds.assign_coords({"elevation": ds.elevation})
@@ -463,7 +450,7 @@ class GamicBackendEntrypoint(BackendEntrypoint):
             ds = ds.sortby(dim0)
         else:
             if "time" not in ds.dims:
-                ds = ds.swap_dims({dim0: "time"})
+                pass
             ds = ds.sortby("time")
 
         # fix second angle
