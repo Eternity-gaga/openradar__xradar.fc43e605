@@ -2814,9 +2814,10 @@ class IrisIngestDataHeader(IrisHeaderBase):
     @property
     def data_types_dict(self):
         """Returns list of data type dictionaries."""
-        i = self._data_types_numbers
-
-        return SIGMET_DATA_TYPES.get(i, {"name": f"DB_UNKNOWN_{i}", "func": None})
+        return [
+            SIGMET_DATA_TYPES.get(i, {"name": f"DB_UNKNOWN_{i}", "func": None})
+            for i in self._data_types_numbers
+        ]
 
     @property
     def data_types(self):
