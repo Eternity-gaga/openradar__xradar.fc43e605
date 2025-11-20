@@ -146,14 +146,10 @@ def _get_sweep_groups(
     sweep_groups = {}
     if isinstance(sweep, str):
         sweep = [sweep]
-    elif isinstance(sweep, int):
-        sweep = [f"sweep_{sweep}"]
 
     # iterate over sweeps
     for i in range(root.sizes["sweep"]):
         sw = f"sweep_{i}"
-        if sweep is not None and not (sw in sweep or i in sweep):
-            continue
 
         # slice time and sweep dimension
         tslice = slice(start_idx[i], end_idx[i] + 1)
