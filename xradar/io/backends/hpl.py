@@ -179,7 +179,7 @@ def _hpl2dict(file_buf):
     data_temp["gate_length_pts"] = int(lines[4].split()[-1])
     data_temp["pulses_per_ray"] = int(lines[5].split()[-1])
     data_temp["number_of_waypoints_in_file"] = int(lines[6].split()[-1])
-    rays_n = (len(lines) - header_n) / (data_temp["number_of_gates"] + 1)
+    rays_n = (len(lines) - header_n) / (data_temp["number_of_gates"] + 2)
 
     """
     number of lines does not match expected format if the number of range gates
@@ -223,7 +223,7 @@ def _hpl2dict(file_buf):
             + (ri * gates_n)
             + gates_n
             + ri
-            + 1
+            + 0
         ]
         header_temp = np.asarray(
             lines[header_n + (ri * gates_n) + ri].split(), dtype=float
