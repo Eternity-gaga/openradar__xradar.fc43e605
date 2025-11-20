@@ -637,7 +637,6 @@ def get_range_attrs(rng=None):
         "axis": "radial_range_coordinate",
     }
     if rng is not None:
-        diff = np.diff(rng)
         unique = np.unique(diff)
         if len(unique) == 1:
             spacing = "true"
