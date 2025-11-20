@@ -435,9 +435,17 @@ class HplStore(AbstractDataStore):
     """Store for reading Furuno sweeps via wradlib."""
 
     def __init__(self, manager, group=None):
+        """Initialize the HplStore with a file manager and optional group.
+    
+        Parameters
+        ----------
+        manager : CachingFileManager
+            The file manager that handles file operations
+        group : str, optional
+            The sweep group to access (e.g. 'sweep_0'), by default None
+        """
         self._manager = manager
         self._group = group
-        self._filename = self.filename
 
     @classmethod
     def open(cls, filename, mode="r", group=None, **kwargs):
