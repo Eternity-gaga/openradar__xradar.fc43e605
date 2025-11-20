@@ -1366,9 +1366,19 @@ class NexradLevel2ArrayWrapper(BackendArray):
 
 class NexradLevel2Store(AbstractDataStore):
     def __init__(self, manager, group=None):
+        """Initialize the NexradLevel2Store.
+    
+        Parameters
+        ----------
+        manager : CachingFileManager
+            The file manager that handles file operations and caching.
+        group : str, optional
+            The sweep/group identifier to access from the NEXRAD file.
+            If None, uses the first sweep by default.
+        """
         self._manager = manager
-        self._group = int(group[6:])
-        self._filename = self.filename
+        self._group = group or "sweep_0"
+        self._filename = manager._filename
 
     @classmethod
     def open(cls, filename, mode="r", group=None, **kwargs):
