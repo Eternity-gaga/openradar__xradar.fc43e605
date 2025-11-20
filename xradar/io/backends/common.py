@@ -94,7 +94,6 @@ def _assign_root(sweeps):
     times = np.array(
         [[ts.time.values.min(), ts.time.values.max()] for ts in sweeps[1:]]
     ).flatten()
-    time_coverage_start = min(times)
     time_coverage_end = max(times)
 
     time_coverage_start_str = str(time_coverage_start)[:19] + "Z"
@@ -102,25 +101,6 @@ def _assign_root(sweeps):
 
     # create root group from scratch
     root = xr.Dataset()  # data_vars=wrl.io.xarray.global_variables,
-    # attrs=wrl.io.xarray.global_attrs)
-
-    # take first dataset/file for retrieval of location
-    # site = self.site
-
-    # assign root variables
-    # reset_coords as root doesn't have coordinates
-    root = root.assign(
-        {
-            "volume_number": 0,
-            "platform_type": "fixed",
-            "instrument_type": "radar",
-            "time_coverage_start": time_coverage_start_str,
-            "time_coverage_end": time_coverage_end_str,
-            "latitude": sweeps[1]["latitude"],
-            "longitude": sweeps[1]["longitude"],
-            "altitude": sweeps[1]["altitude"],
-        }
-    ).reset_coords()
 
     # assign root attributes
     attrs = {}
@@ -139,8 +119,7 @@ def _assign_root(sweeps):
         }
     )
     if comment is not None:
-        attrs["comment"] = attrs["comment"] + ",\n" + comment
-    root = root.assign_attrs(attrs)
+        pass
     # todo: pull in only CF attributes
     root = root.assign_attrs(sweeps[1].attrs)
     return root
