@@ -166,6 +166,22 @@ def _variable_mapper(dtree, dim0=None):
 
 
 def _sweep_info_mapper(dtree):
+    dataset = xr.Dataset()
+
+    return dataset
+
+    sweep_vars = [
+        "sweep_number",
+        "sweep_mode",
+        "polarization_mode",
+        "prt_mode",
+        "follow_mode",
+        "sweep_fixed_angle",
+        "sweep_start_ray_index",
+        "sweep_end_ray_index",
+    ]
+
+    dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
     """
     Extract specified sweep information variables from a radar xarray.DataTree
 
@@ -179,18 +195,6 @@ def _sweep_info_mapper(dtree):
     xarray.Dataset
         Dataset containing the specified sweep information variables.
     """
-    dataset = xr.Dataset()
-
-    sweep_vars = [
-        "sweep_number",
-        "sweep_mode",
-        "polarization_mode",
-        "prt_mode",
-        "follow_mode",
-        "sweep_fixed_angle",
-        "sweep_start_ray_index",
-        "sweep_end_ray_index",
-    ]
 
     for var_name in sweep_vars:
         var_data_list = [
@@ -220,10 +224,6 @@ def _sweep_info_mapper(dtree):
 
         var_data_array = xr.DataArray(var_data, dims=("sweep",), attrs=var_attrs)
         dataset[var_name] = var_data_array
-
-    dataset = dataset.rename({"sweep_fixed_angle": "fixed_angle"})
-
-    return dataset
 
 
 def calculate_sweep_indices(dtree, dataset=None):
