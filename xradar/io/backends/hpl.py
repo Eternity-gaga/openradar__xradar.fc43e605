@@ -404,7 +404,14 @@ class HplFile:
         self.close()
 
     @property
+    @property
     def data(self):
+        """Return the processed radar data as an OrderedDict.
+
+        The dictionary contains all sweeps with their respective variables.
+        Keys are sweep names (e.g., 'sweep_0', 'sweep_1') and values are
+        dictionaries containing the sweep data.
+        """
         return self._data
 
     @property
