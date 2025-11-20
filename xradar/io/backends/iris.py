@@ -3581,7 +3581,7 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             azi_stop2[zero_index[0]] += 360
             az = (azi_start + azi_stop2) / 2.0
             az[az >= 360] -= 360
-            el = (ele_start + ele_stop) / 2.0
+            el = ele_start / 2.0
 
             sweep_data["azi_start"] = azi_start
             sweep_data["azi_stop"] = azi_stop
