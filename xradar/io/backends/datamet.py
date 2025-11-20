@@ -93,19 +93,6 @@ def convert_value(value):
 
 
 class DataMetFile:
-    def __init__(self, filename):
-        self.filename = filename
-        # Handle .tar.gz case
-        if self.filename.endswith(".gz"):
-            with gzip.open(self.filename, "rb") as gzip_file:
-                tar_bytes = io.BytesIO(gzip_file.read())
-            self.tarfile = tarfile.open(fileobj=tar_bytes)
-        else:
-            self.tarfile = tarfile.open(self.filename, "r")
-        self.first_dimension = "azimuth"  # No idea if other scan types are available
-        self.scan_metadata = self.get_scan_metadata()
-        self.moments = self.scan_metadata["measure"]
-        self.data = dict()
 
     def extract_parameters(self, parameter_path):
         # Extract set of parameters from a file in the tarball
@@ -127,18 +114,10 @@ class DataMetFile:
         }
         return parameters
 
-    def extract_data(self, data_path, dtype):
-        # Extract moment data from a file in the tarball
-        member = self.tarfile.getmember(data_path + "/SCAN.dat")
-        file = self.tarfile.extractfile(member)
-        data = np.frombuffer(file.read(), dtype=dtype)
-        return data
-
-    def get_scan_metadata(self):
-        # Get all metadata at scan level (valid for all sweeps/moments)
-        navigation = self.extract_parameters(os.path.join(".", "navigation.txt"))
-        archiviation = self.extract_parameters(os.path.join(".", "archiviation.txt"))
-        return {**navigation, **archiviation}
+    def close(self):
+        # Clase tarfile
+        if self.tarfile is not None:
+            self.tarfile.close()
 
     def get_mom_metadata(self, mom, sweep):
         # Get all metadata that is moment and/or sweep dependent
@@ -180,6 +159,19 @@ class DataMetFile:
         data = np.reshape(data, (nazim, nrange))
 
         return data
+    def __init__(self, filename):
+        self.filename = filename
+        # Handle .tar.gz case
+        if self.filename.endswith(".gz"):
+            with gzip.open(self.filename, "rb") as gzip_file:
+                tar_bytes = io.BytesIO(gzip_file.read())
+            self.tarfile = tarfile.open(fileobj=tar_bytes)
+        else:
+            self.tarfile = tarfile.open(self.filename, "r")
+        self.first_dimension = "azimuth"  # No idea if other scan types are available
+        self.scan_metadata = self.get_scan_metadata()
+        self.moments = self.scan_metadata["measure"]
+        self.data = dict()
 
     def get_sweep(self, sweep):
         # Get data for all moments and sweeps
@@ -191,10 +183,18 @@ class DataMetFile:
             if moment not in self.data[sweep]:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
-    def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+    def extract_data(self, data_path, dtype):
+        # Extract moment data from a file in the tarball
+        member = self.tarfile.getmember(data_path + "/SCAN.dat")
+        file = self.tarfile.extractfile(member)
+        data = np.frombuffer(file.read(), dtype=dtype)
+        return data
+
+    def get_scan_metadata(self):
+        # Get all metadata at scan level (valid for all sweeps/moments)
+        navigation = self.extract_parameters(os.path.join(".", "navigation.txt"))
+        archiviation = self.extract_parameters(os.path.join(".", "archiviation.txt"))
+        return {**navigation, **archiviation}
 
 
 class DataMetArrayWrapper(BackendArray):
