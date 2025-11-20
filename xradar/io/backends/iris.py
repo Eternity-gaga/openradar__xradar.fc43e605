@@ -2602,6 +2602,11 @@ class IrisHeaderBase:
         super().__init__()
 
     def init_header(self):
+        """Initialize header information.
+    
+        This method should be implemented by derived classes to perform
+        any necessary header initialization. The base implementation does nothing.
+        """
         pass
 
 
