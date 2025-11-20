@@ -910,37 +910,45 @@ def open_rainbow_datatree(filename_or_obj, **kwargs):
     dtree: xarray.DataTree
         DataTree
     """
-    # handle kwargs, extract first_dim
-    backend_kwargs = kwargs.pop("backend_kwargs", {})
-    optional = backend_kwargs.pop("optional", True)
-    sweep = kwargs.pop("sweep", None)
-    sweeps = []
-    kwargs["backend_kwargs"] = backend_kwargs
-
-    if isinstance(sweep, str):
-        sweeps = [sweep]
-    elif isinstance(sweep, int):
-        sweeps = [f"sweep_{sweep}"]
-    elif isinstance(sweep, list):
-        if isinstance(sweep[0], int):
-            sweeps = [f"sweep_{i + 1}" for i in sweep]
-        else:
-            sweeps.extend(sweep)
-    else:
-        sweeps = _get_rainbow_group_names(filename_or_obj)
-
-    ls_ds: list[xr.Dataset] = [
-        xr.open_dataset(filename_or_obj, group=swp, engine="rainbow", **kwargs)
-        for swp in sweeps
-    ]
-
-    dtree: dict = {
-        "/": _get_required_root_dataset(ls_ds, optional=optional),
-        "/radar_parameters": _get_subgroup(ls_ds, radar_parameters_subgroup),
-        "/georeferencing_correction": _get_subgroup(
-            ls_ds, georeferencing_correction_subgroup
-        ),
-        "/radar_calibration": _get_radar_calibration(ls_ds, radar_calibration_subgroup),
-    }
-    dtree = _attach_sweep_groups(dtree, ls_ds)
-    return DataTree.from_dict(dtree)
+    # Get sweep group names
+    group_names = _get_rainbow_group_names(filename_or_obj)
+    
+    # Create empty DataTree
+    dtree = DataTree()
+    
+    # Create root group with metadata
+    root_ds = _get_required_root_dataset(filename_or_obj, **kwargs)
+    dtree = DataTree(data=root_ds, name="root")
+    
+    # Create radar calibration subgroup if available
+    calibration = _get_radar_calibration(filename_or_obj)
+    if calibration is not None:
+        calib_ds = radar_calibration_subgroup(calibration)
+        DataTree(data=calib_ds, name="radar_calibration", parent=dtree)
+    
+    # Create radar parameters subgroup if available
+    params = _get_subgroup(filename_or_obj, "how/parameters")
+    if params is not None:
+        params_ds = radar_parameters_subgroup(params)
+        DataTree(data=params_ds, name="radar_parameters", parent=dtree)
+    
+    # Create georeferencing correction subgroup if available
+    georef = _get_subgroup(filename_or_obj, "how/georeferencing_correction")
+    if georef is not None:
+        georef_ds = georeferencing_correction_subgroup(georef)
+        DataTree(data=georef_ds, name="georeferencing_correction", parent=dtree)
+    
+    # Process each sweep group
+    sweep_groups = []
+    for group in group_names:
+        sweep_ds = RainbowBackendEntrypoint().open_dataset(
+            filename_or_obj,
+            group=group,
+            **kwargs
+        )
+        sweep_groups.append((group, sweep_ds))
+    
+    # Attach sweep groups to the datatree
+    dtree = _attach_sweep_groups(dtree, sweep_groups)
+    
+    return dtree

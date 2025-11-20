@@ -109,8 +109,25 @@ def _get_azimuth_how(how):
 
 
 def _get_azimuth_where(where):
-    res = 360.0 / where["nrays"]
-    return np.arange(res / 2.0, 360.0, res, dtype="float32")
+    """Get azimuth angles from where group attributes.
+    
+    Parameters
+    ----------
+    where : dict
+        Dictionary containing where group attributes
+        
+    Returns
+    -------
+    azimuth_data : ndarray
+        Array of azimuth angles in degrees
+    """
+    nrays = where["nrays"]
+    a1gate = where["a1gate"]
+    angle_step = 360.0 / nrays
+    azimuth_data = np.arange(nrays) * angle_step
+    # Apply a1gate offset by rolling the array
+    azimuth_data = np.roll(azimuth_data, shift=-a1gate)
+    return azimuth_data
 
 
 def _get_fixed_dim_and_angle(where):
