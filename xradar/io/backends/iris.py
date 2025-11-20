@@ -3687,18 +3687,18 @@ class IrisRawFile(IrisRecordFile, IrisIngestHeader):
             self.get_sweep(num, moment)
 
     def get_data_headers(self):
+
+        self.init_record(1)
         """Load all sweep's `ingest_data_header` from file.
 
         Also saves all `raw_prod_bhdr`. `record_number` and `first_ray_byte_offset`
         per sweep for easy access.
         """
+        current_sweep = 0
         try:
             sweeps = self.loaddata.get("sweep", None)
         except AttributeError:
             sweeps = None
-
-        self.init_record(1)
-        current_sweep = 0
         # try to read claim all sweep headers
         while self.init_next_record():
             # get raw_prod_bhdr
