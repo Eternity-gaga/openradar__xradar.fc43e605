@@ -2693,27 +2693,28 @@ class IrisIngestHeader(IrisHeaderBase):
 
     def get_task_type_scan_info(self, rawdata):
         """Retrieves task type info"""
-        task_info = self.ingest_header["task_configuration"]["task_scan_info"]
-        mode = task_info["antenna_scan_mode"]
-        key = "task_type_scan_info"
-        if mode in [1, 4]:
-            task_info[key] = _unpack_dictionary(
-                task_info[key], TASK_PPI_SCAN_INFO, rawdata
-            )
-        elif mode == 2:
-            task_info[key] = _unpack_dictionary(
-                task_info[key], TASK_RHI_SCAN_INFO, rawdata
-            )
-        elif mode == 3:
-            task_info[key] = _unpack_dictionary(
-                task_info[key], TASK_MANUAL_SCAN_INFO, rawdata
-            )
-        elif mode == 5:
-            task_info[key] = _unpack_dictionary(
-                task_info[key], TASK_FILE_SCAN_INFO, rawdata
-            )
+        task_scan_info = self._ingest_header["task_configuration"]["task_scan_info"]
+        antenna_scan_mode = task_scan_info["antenna_scan_mode"]
+    
+        # Get the appropriate scan info structure based on antenna scan mode
+        if antenna_scan_mode == 1:  # PPI scan
+            task_type_scan_info = TASK_PPI_SCAN_INFO
+        elif antenna_scan_mode == 2:  # RHI scan
+            task_type_scan_info = TASK_RHI_SCAN_INFO
+        elif antenna_scan_mode == 3:  # File scan
+            task_type_scan_info = TASK_FILE_SCAN_INFO
+        elif antenna_scan_mode == 4:  # Manual scan
+            task_type_scan_info = TASK_MANUAL_SCAN_INFO
         else:
-            pass
+            task_type_scan_info = None
+    
+        if task_type_scan_info is not None:
+            # Unpack the task type scan info from the raw bytes
+            task_scan_info["task_type_scan_info"] = _unpack_dictionary(
+                task_scan_info["task_type_scan_info"],
+                task_type_scan_info,
+                rawdata
+            )
 
     def init_header(self, rawdata=False):
         self._data_types_numbers = self.get_data_types_numbers()
