@@ -1522,32 +1522,65 @@ class NexradLevel2BackendEntrypoint(BackendEntrypoint):
     description = "Open NEXRAD Level2 files in Xarray"
     url = "tbd"
 
-    def open_dataset(
-        self,
-        filename_or_obj,
-        *,
-        mask_and_scale=True,
-        decode_times=True,
-        concat_characters=True,
-        decode_coords=True,
-        drop_variables=None,
-        use_cftime=None,
-        decode_timedelta=None,
-        group=None,
-        first_dim="auto",
-        reindex_angle=False,
-        fix_second_angle=False,
-        site_coords=True,
-        optional=True,
-    ):
+    def open_dataset(self, filename_or_obj, *, mask_and_scale=True,
+        decode_times=True, concat_characters=True, decode_coords=True,
+        drop_variables=None, use_cftime=None, decode_timedelta=None, group=None,
+        first_dim='auto', reindex_angle=False, fix_second_angle=False,
+        site_coords=True, optional=True):
+        """Open a NEXRAD Level2 dataset as an xarray Dataset.
+
+        Parameters
+        ----------
+        filename_or_obj : str, Path, file-like, or DataStore
+            The path or file-like object representing the radar file.
+        mask_and_scale : bool, optional
+            If True, replace values matching _FillValue with NaN and apply scaling.
+        decode_times : bool, optional
+            If True, decode time variables to np.datetime64.
+        concat_characters : bool, optional
+            If True, concatenate character arrays to strings.
+        decode_coords : bool, optional
+            If True, decode the 'coordinates' attribute.
+        drop_variables : str or list, optional
+            Variables to exclude from the dataset.
+        use_cftime : bool, optional
+            If True, use cftime objects for time decoding.
+        decode_timedelta : bool, optional
+            If True, decode variables with time units to timedelta.
+        group : str, optional
+            The sweep group to open (e.g. 'sweep_0').
+        first_dim : str, optional
+            First dimension ('time' or 'auto').
+        reindex_angle : bool or dict, optional
+            If True or dict, reindex angles.
+        fix_second_angle : bool, optional
+            If True, fix errors in second angle data.
+        site_coords : bool, optional
+            If True, include radar site coordinates.
+        optional : bool, optional
+            If True, make optional attributes optional.
+
+        Returns
+        -------
+        xarray.Dataset
+            Dataset containing the radar sweep data.
+        """
+        if group is None:
+            group = "sweep_0"
+        
         store = NexradLevel2Store.open(
             filename_or_obj,
             group=group,
-            loaddata=False,
+            mask_and_scale=mask_and_scale,
+            decode_times=decode_times,
+            concat_characters=concat_characters,
+            decode_coords=decode_coords,
+            drop_variables=drop_variables,
+            use_cftime=use_cftime,
+            decode_timedelta=decode_timedelta,
         )
-
+    
         store_entrypoint = StoreBackendEntrypoint()
-
         ds = store_entrypoint.open_dataset(
             store,
             mask_and_scale=mask_and_scale,
@@ -1558,40 +1591,35 @@ class NexradLevel2BackendEntrypoint(BackendEntrypoint):
             use_cftime=use_cftime,
             decode_timedelta=decode_timedelta,
         )
-
-        # reassign azimuth/elevation/time coordinates
-        ds = ds.assign_coords({"azimuth": ds.azimuth})
-        ds = ds.assign_coords({"elevation": ds.elevation})
-        ds = ds.assign_coords({"time": ds.time})
-
-        ds.encoding["engine"] = "nexradlevel2"
-
-        # handle duplicates and reindex
+    
+        # Handle coordinate processing
+        ds = ds.assign_coords({
+            "azimuth": ds.azimuth,
+            "elevation": ds.elevation,
+            "time": ds.time
+        })
+    
         if decode_coords and reindex_angle is not False:
             ds = ds.pipe(util.remove_duplicate_rays)
             ds = ds.pipe(util.reindex_angle, **reindex_angle)
             ds = ds.pipe(util.ipol_time, **reindex_angle)
-
-        # handling first dimension
+        
         dim0 = "elevation" if ds.sweep_mode.load() == "rhi" else "azimuth"
-
-        # todo: could be optimized
+    
         if first_dim == "time":
             ds = ds.swap_dims({dim0: "time"})
             ds = ds.sortby("time")
         else:
             ds = ds.sortby(dim0)
-
-        # assign geo-coords
+        
         if site_coords:
-            ds = ds.assign_coords(
-                {
-                    "latitude": ds.latitude,
-                    "longitude": ds.longitude,
-                    "altitude": ds.altitude,
-                }
-            )
-
+            ds = ds.assign_coords({
+                "latitude": ds.latitude,
+                "longitude": ds.longitude,
+                "altitude": ds.altitude
+            })
+        
+        ds.encoding["engine"] = "nexradlevel2"
         return ds
 
 
