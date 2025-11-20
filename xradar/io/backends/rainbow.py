@@ -356,17 +356,25 @@ def get_rb_blob_from_string(datastring, blobdict):
     data : :py:class:`numpy:numpy.ndarray`
         Content of blob as numpy array
     """
-
+    # Get blobid from blobdict
     blobid = get_rb_data_attribute(blobdict, "blobid")
+    
+    # Get the raw blob data from datastring
     data = get_rb_blob_data(datastring, blobid)
-    # map data to correct datatype and width
-    datadepth = get_rb_data_attribute(blobdict, "depth")
+    
+    # Get data shape from blobdict
     datashape = get_rb_data_shape(blobdict)
+    
+    # Get data depth from blobdict
+    datadepth = get_rb_data_attribute(blobdict, "depth")
+    
+    # Map data to numpy array with correct shape and type
     data = map_rb_data(data, datadepth, datashape)
-
-    # reshape data
-    data.shape = datashape
-
+    
+    # Reshape data if needed
+    if isinstance(datashape, tuple) and len(datashape) > 1:
+        data = data.reshape(datashape[:-1] if len(datashape) == 3 else datashape)
+    
     return data
 
 
