@@ -2961,79 +2961,6 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
 
     identifier = "INGEST_DATA_HEADER"
 
-    def __init__(self, filename, **kwargs):
-        super().__init__(filename=filename, **kwargs)
-        self.check_identifier()
-        self.get_header(IrisIngestDataHeader)
-
-        self.pointers = self.array_from_file(self.nrays, "int32")
-
-        ingest_header = kwargs.get("ingest_header", None)
-        if ingest_header:
-            self.ingest_header = ingest_header
-        else:
-            raise TypeError("`ingest_header` missing in keyword parameters")
-
-        if self.loaddata:
-            self._data = self.get_sweep()
-
-    def array_from_file(self, words, dtype):
-        """Retrieve array from current record.
-
-        Parameters
-        ----------
-        words : int
-            Number of data words to read.
-        width : int
-            Size of the data word to read in bytes.
-        dtype : str
-            dtype string specifying data format.
-
-        Returns
-        -------
-        data : array-like
-            numpy array of data
-        """
-        width = get_dtype_size(dtype)
-        data = self.read_from_file(words * width)
-        return data.view(dtype=dtype)
-
-    def get_sweep(self):
-        sweep_data = OrderedDict()
-        sweep_prod = OrderedDict()
-        sweep_prod["data"] = []
-        sweep_prod["azi_start"] = []
-        sweep_prod["ele_start"] = []
-        sweep_prod["azi_stop"] = []
-        sweep_prod["ele_stop"] = []
-        sweep_prod["rbins"] = []
-        sweep_prod["dtime"] = []
-
-        start = self.filepos
-        for i, p in enumerate(self.pointers):
-            if not p:
-                continue
-            self.filepos = start - 1 + p
-            ray_header = _unpack_dictionary(
-                self.read_from_file(LEN_RAY_HEADER), RAY_HEADER, self.rawdata
-            )
-            data = self.decode_data(
-                self.read_from_file(ray_header["rbins"]), self.data_types_dict
-            )
-            sweep_prod["data"].append(data)
-            sweep_prod["azi_start"].append(ray_header["azi_start"])
-            sweep_prod["ele_start"].append(ray_header["ele_start"])
-            sweep_prod["azi_stop"].append(ray_header["azi_stop"])
-            sweep_prod["ele_stop"].append(ray_header["ele_stop"])
-            sweep_prod["rbins"].append(ray_header["rbins"])
-            sweep_prod["dtime"].append(ray_header["dtime"])
-
-        [sweep_prod.update({k: np.array(v)}) for k, v in sweep_prod.items()]
-
-        sweep_data[self.data_types] = sweep_prod
-
-        return sweep_data
-
     def decode_data(self, data, prod):
         """Decode data according given prod-dict.
 
@@ -3098,6 +3025,79 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
             return prod["func"](data, **kw)
         else:
             return data
+
+    def get_sweep(self):
+        sweep_data = OrderedDict()
+        sweep_prod = OrderedDict()
+        sweep_prod["data"] = []
+        sweep_prod["azi_start"] = []
+        sweep_prod["ele_start"] = []
+        sweep_prod["azi_stop"] = []
+        sweep_prod["ele_stop"] = []
+        sweep_prod["rbins"] = []
+        sweep_prod["dtime"] = []
+
+        start = self.filepos
+        for i, p in enumerate(self.pointers):
+            if not p:
+                continue
+            self.filepos = start - 1 + p
+            ray_header = _unpack_dictionary(
+                self.read_from_file(LEN_RAY_HEADER), RAY_HEADER, self.rawdata
+            )
+            data = self.decode_data(
+                self.read_from_file(ray_header["rbins"]), self.data_types_dict
+            )
+            sweep_prod["data"].append(data)
+            sweep_prod["azi_start"].append(ray_header["azi_start"])
+            sweep_prod["ele_start"].append(ray_header["ele_start"])
+            sweep_prod["azi_stop"].append(ray_header["azi_stop"])
+            sweep_prod["ele_stop"].append(ray_header["ele_stop"])
+            sweep_prod["rbins"].append(ray_header["rbins"])
+            sweep_prod["dtime"].append(ray_header["dtime"])
+
+        [sweep_prod.update({k: np.array(v)}) for k, v in sweep_prod.items()]
+
+        sweep_data[self.data_types] = sweep_prod
+
+        return sweep_data
+
+    def array_from_file(self, words, dtype):
+        """Retrieve array from current record.
+
+        Parameters
+        ----------
+        words : int
+            Number of data words to read.
+        width : int
+            Size of the data word to read in bytes.
+        dtype : str
+            dtype string specifying data format.
+
+        Returns
+        -------
+        data : array-like
+            numpy array of data
+        """
+        width = get_dtype_size(dtype)
+        data = self.read_from_file(words * width)
+        return data.view(dtype=dtype)
+
+    def __init__(self, filename, **kwargs):
+        super().__init__(filename=filename, **kwargs)
+        self.check_identifier()
+        self.get_header(IrisIngestDataHeader)
+
+        self.pointers = self.array_from_file(self.nrays, "int32")
+
+        ingest_header = kwargs.get("ingest_header", None)
+        if ingest_header:
+            self.ingest_header = ingest_header
+        else:
+            raise TypeError("`ingest_header` missing in keyword parameters")
+
+        if self.loaddata:
+            self._data = self.get_sweep()
 
 
 class IrisRecordFile(IrisFile, IrisProductHeader):
