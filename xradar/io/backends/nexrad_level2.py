@@ -1773,11 +1773,6 @@ def open_sweeps_as_dict(
     optional=True,
     **kwargs,
 ):
-    stores = NexradLevel2Store.open_groups(
-        filename=filename_or_obj,
-        groups=sweeps,
-    )
-    groups_dict = {}
     for path_group, store in stores.items():
         store_entrypoint = StoreBackendEntrypoint()
         with close_on_error(store):
@@ -1825,4 +1820,9 @@ def open_sweeps_as_dict(
                 )
 
             groups_dict[path_group] = group_ds
+    stores = NexradLevel2Store.open_groups(
+        filename=filename_or_obj,
+        groups=sweeps,
+    )
+    groups_dict = {}
     return groups_dict
