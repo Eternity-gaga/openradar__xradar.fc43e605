@@ -1030,7 +1030,6 @@ def conform_cfradial2_sweep_group(obj, optional, dim0=None):
     keep_vars = determine_cfradial2_sweep_variables(obj, optional, dim0)
     # calculate variables to remove and remove them
     var = set(obj.data_vars)
-    var |= set(obj.coords)
     remove_vars = var ^ keep_vars
     # only remove variables if in dataset
     remove_vars &= var
