@@ -487,7 +487,15 @@ class RainbowFile(RainbowFileBase):
         return self._header
 
     @property
+    @property
     def blobs(self):
+        """Return list of blobs for each slice in the Rainbow file.
+    
+        Returns
+        -------
+        list
+            List of blob dictionaries for each slice
+        """
         return self._blobs
 
     @property
