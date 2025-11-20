@@ -537,34 +537,14 @@ class FurunoArrayWrapper(BackendArray):
 class FurunoStore(AbstractDataStore):
     """Store for reading Furuno sweeps via wradlib."""
 
-    def __init__(self, manager, group=None):
-        self._manager = manager
-        self._group = group
-        self._filename = self.filename
-        self._need_time_recalc = False
-
-    @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(FurunoFile, filename, mode=mode, kwargs=kwargs)
-        return cls(manager, group=group)
-
-    @property
-    def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
-
-    @property
-    def root(self):
-        with self._manager.acquire_context(False) as root:
-            return root
-
-    def _acquire(self, needs_lock=True):
-        with self._manager.acquire_context(needs_lock) as root:
-            return root
-
     @property
     def ds(self):
         return self._acquire()
+
+    def get_calibration_parameters(self):
+        vars = [var for var in self.root.header if var in radar_calibration_subgroup]
+        calibration = {var: self.root.header[var] for var in vars}
+        return FrozenDict(calibration)
 
     def open_store_variable(self, name, var):
         dim = self.root.first_dimension
@@ -611,6 +591,24 @@ class FurunoStore(AbstractDataStore):
             "elevation azimuth range latitude longitude altitude time"
         )
         return Variable(dims, data, attrs, encoding)
+
+    def _acquire(self, needs_lock=True):
+        with self._manager.acquire_context(needs_lock) as root:
+            return root
+
+    @property
+    def filename(self):
+        with self._manager.acquire_context(False) as root:
+            return root.filename
+
+    @classmethod
+    def open(cls, filename, mode="r", group=None, **kwargs):
+        manager = CachingFileManager(FurunoFile, filename, mode=mode, kwargs=kwargs)
+        return cls(manager, group=group)
+
+    def get_attrs(self):
+        attributes = {"source": "Furuno", "version": self.root.header["format_version"]}
+        return FrozenDict(attributes)
 
     def open_store_coordinates(self):
         dim = self.ds.first_dimension
@@ -691,14 +689,16 @@ class FurunoStore(AbstractDataStore):
             }.items()
         )
 
-    def get_attrs(self):
-        attributes = {"source": "Furuno", "version": self.root.header["format_version"]}
-        return FrozenDict(attributes)
+    def __init__(self, manager, group=None):
+        self._manager = manager
+        self._group = group
+        self._filename = self.filename
+        self._need_time_recalc = False
 
-    def get_calibration_parameters(self):
-        vars = [var for var in self.root.header if var in radar_calibration_subgroup]
-        calibration = {var: self.root.header[var] for var in vars}
-        return FrozenDict(calibration)
+    @property
+    def root(self):
+        with self._manager.acquire_context(False) as root:
+            return root
 
 
 class FurunoBackendEntrypoint(BackendEntrypoint):
