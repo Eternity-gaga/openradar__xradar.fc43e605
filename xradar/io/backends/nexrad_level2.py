@@ -338,16 +338,24 @@ class NEXRADRecordFile(NEXRADFile):
 
     def init_record_by_filepos(self, recnum, filepos):
         """Initialize record using given record number and position."""
+        self.record_number = recnum
+        self.filepos = filepos
+    
+        if self.is_compressed:
+            # For compressed files, we can't use direct file positioning
+            # so we'll fall back to init_record
+            return self.init_record(recnum)
+    
+        # Read the record from the file position
         start = filepos
-        buf = self.fh[start + 12 : start + 12 + LEN_MSG_HEADER]
+        buf = self.fh[start:start + LEN_MSG_HEADER + 12]
         size = self.get_end(buf)
         if not size:
             return False
         stop = start + size
-        self.record_number = recnum
+    
         self.record_size = stop - start
         self.rh = IrisRecord(self.fh[start:stop], recnum)
-        self.filepos = start
         return self._check_record()
 
     def init_next_record(self):
