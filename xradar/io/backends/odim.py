@@ -96,11 +96,6 @@ def _calculate_angle_res(dim):
 def _get_azimuth_how(how):
     startaz = how["startazA"]
     stopaz = how.get("stopazA", False)
-    if stopaz is False:
-        # stopazA missing
-        # create from startazA
-        stopaz = np.roll(startaz, -1)
-        stopaz[-1] += 360
     zero_index = np.where(stopaz < startaz)
     stopaz[zero_index[0]] += 360
     azimuth_data = (startaz + stopaz) / 2.0
