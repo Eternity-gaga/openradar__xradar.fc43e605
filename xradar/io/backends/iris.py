@@ -2796,11 +2796,17 @@ class IrisIngestDataHeader(IrisHeaderBase):
     name = "_ingest_data_header"
 
     def __init__(self, **kwargs):
+        """Initialize IrisIngestDataHeader instance.
+    
+        Parameters
+        ----------
+        **kwargs : dict
+            Additional keyword arguments passed to parent class.
+        """
         super().__init__(**kwargs)
         self._ingest_data_header = None
         self._nrays_expected = None
         self._data_types_numbers = None
-        self._rawdata = None
 
     @property
     def ingest_data_header(self):
