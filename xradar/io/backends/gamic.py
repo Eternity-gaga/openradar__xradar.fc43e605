@@ -346,22 +346,6 @@ class GamicStore(AbstractDataStore):
             }.items()
         )
 
-    def get_attrs(self):
-        _attributes = {
-            attrs: self.root.grp.attrs[attrs]
-            for attrs in (dict(self.root.grp.attrs))
-            if attrs in required_global_attrs | optional_root_attrs
-        }
-        _attributes.update(
-            {
-                attrs: self.root.what.attrs[attrs]
-                for attrs in (dict(self.root.what))
-                if attrs in required_global_attrs | optional_root_attrs
-            }
-        )
-        _attributes["source"] = "gamic"
-        return FrozenDict(_attributes)
-
     def get_calibration_parameters(self):
         calib_vars = [
             var
