@@ -168,7 +168,7 @@ class DataMetFile:
         # Get the data for a moment and apply byte to float conversion
         # Note that DataMet uses 1-indexed but we switch to 0-indexed
         # as is done in other backends
-        mom_path = os.path.join(".", mom, str(sweep + 1))
+        mom_path = os.path.join(".", mom, str(sweep + 0))
         mom_medata = self.get_mom_metadata(mom, sweep)
 
         bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)
@@ -192,9 +192,7 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
-            self.tarfile.close()
+        pass
 
 
 class DataMetArrayWrapper(BackendArray):
@@ -234,148 +232,104 @@ class DataMetStore(AbstractDataStore):
 
     def __init__(self, manager, group=None):
         self._manager = manager
-        self._group = int(group[6:])
-        self._filename = self.filename
-        self._need_time_recalc = False
+        self._group = group
+        self._ds = None
 
     @classmethod
-    def open(cls, filename, mode="r", group=None, **kwargs):
-        manager = CachingFileManager(DataMetFile, filename, kwargs=kwargs)
-        return cls(manager, group=group)
+    def open(cls, filename, mode='r', group=None, **kwargs):
+        manager = CachingFileManager(DataMetFile, filename, mode=mode)
+        return cls(manager, group)
 
     @property
     def filename(self):
-        with self._manager.acquire_context(False) as root:
-            return root.filename
+        return self._manager._opener._filename
 
     @property
     def root(self):
-        with self._manager.acquire_context(False) as root:
-            return root
+        return self._group is None
 
     def _acquire(self):
-        # Does it need a lock as other backends ?
-        ds = self.root
-        return ds
+        if self._ds is None:
+            self._ds = self._manager.acquire()
+        return self._ds
 
     @property
     def ds(self):
         return self._acquire()
 
     def open_store_variable(self, mom):
-        dim = self.root.first_dimension
-
         data = indexing.LazilyOuterIndexedArray(DataMetArrayWrapper(self, mom))
-        encoding = {"group": self._group, "source": self._filename}
-
-        mom_metadata = self.root.get_mom_metadata(mom, self._group)
-        add_offset = float(mom_metadata.get("offset") or 0.0)
-        scale_factor = float(mom_metadata.get("slope") or 1.0)
-        maxval = mom_metadata.get("maxval", None)
-
-        if maxval is not None:
-            maxval = float(maxval)
-            top = 255
-            bottom = float(mom_metadata["bottom"])
-            scale_factor = (maxval + add_offset) / (top - bottom)
-
-        mname = datamet_mapping.get(mom, mom)
-        mapping = sweep_vars_mapping.get(mname, {})
-        attrs = {key: mapping[key] for key in moment_attrs if key in mapping}
-        attrs["add_offset"] = add_offset
-        attrs["scale_factor"] = scale_factor
-        attrs["_FillValue"] = 0
-        attrs["coordinates"] = (
-            "elevation azimuth range latitude longitude altitude time"
-        )
-        return {mname: Variable((dim, "range"), data, attrs, encoding)}
+        attrs = moment_attrs(datamet_mapping.get(mom, mom))
+        return Variable(('azimuth', 'range'), data, attrs)
 
     def open_store_coordinates(self, mom):
-        scan_mdata = self.root.scan_metadata
-        mom_mdata = self.root.get_mom_metadata(mom, self._group)
-        dim = self.root.first_dimension
-
-        # Radar coordinates
-        lat = scan_mdata["orig_lat"]
-        lon = scan_mdata["orig_lon"]
-        alt = scan_mdata["orig_alt"]
-
-        rng = (
-            mom_mdata["Rangeoff"]
-            + np.arange(mom_mdata["ncols"]) * mom_mdata["Rangeres"]
-        )
-        azimuth = (
-            mom_mdata["Azoff"] + np.arange(mom_mdata["nlines"]) * mom_mdata["Azres"]
-        )
-        # Unravel azimuth
-        azimuth[azimuth > 360] -= 360
-        elevation = mom_mdata["Eloff"] + np.arange(mom_mdata["nlines"]) * 0
-
-        sweep_mode = "azimuth_surveillance" if dim == "azimuth" else "rhi"
-        sweep_number = self._group
-        prt_mode = "not_set"
-        follow_mode = "not_set"
-
-        raytime = 0  # TODO find out raytime
-        raytimes = np.array(
-            [
-                timedelta(seconds=x * raytime).total_seconds()
-                for x in range(azimuth.shape[0] + 1)
-            ]
-        )
-        diff = np.diff(raytimes) / 2.0
-        rtime = raytimes[:-1] + diff
-
-        timestr = scan_mdata["dt_acq"]
-        time = datetime.strptime(timestr, "%Y-%m-%d-%H%M")
-
-        time_attrs = get_time_attrs(f"{time.isoformat()}Z")
-
-        encoding = {"group": self._group}
-        rng = Variable(("range",), rng, get_range_attrs())
-        azimuth = Variable((dim,), azimuth, get_azimuth_attrs(), encoding)
-        elevation = Variable((dim,), elevation, get_elevation_attrs(), encoding)
-        time = Variable((dim,), rtime, time_attrs, encoding)
-
-        coords = {
-            "azimuth": azimuth,
-            "elevation": elevation,
-            "range": rng,
-            "time": time,
-            "sweep_mode": Variable((), sweep_mode),
-            "sweep_number": Variable((), sweep_number),
-            "prt_mode": Variable((), prt_mode),
-            "follow_mode": Variable((), follow_mode),
-            "sweep_fixed_angle": Variable((), float(elevation[0])),
-            "longitude": Variable((), lon, get_longitude_attrs()),
-            "latitude": Variable((), lat, get_latitude_attrs()),
-            "altitude": Variable((), alt, get_altitude_attrs()),
+        ds = self._acquire()
+        sweep = self._group
+        mom_metadata = ds.get_mom_metadata(mom, sweep)
+        
+        # Get time coordinates
+        time_str = mom_metadata.get('date') + mom_metadata.get('time')
+        time = datetime.strptime(time_str, '%Y%m%d%H%M%S')
+        time_data = np.array([time])
+        time_attrs = get_time_attrs()
+        
+        # Get azimuth coordinates
+        azimuth_data = np.array([float(mom_metadata.get('azimuth'))])
+        azimuth_attrs = get_azimuth_attrs()
+        
+        # Get elevation coordinates
+        elevation_data = np.array([float(mom_metadata.get('elevation'))])
+        elevation_attrs = get_elevation_attrs()
+        
+        # Get range coordinates
+        range_start = float(mom_metadata.get('range_start'))
+        range_step = float(mom_metadata.get('range_step'))
+        range_n = int(mom_metadata.get('ncols'))
+        range_data = np.arange(range_n) * range_step + range_start
+        range_attrs = get_range_attrs(range_step)
+        
+        return {
+            'time': Variable(('time',), time_data, time_attrs),
+            'azimuth': Variable(('azimuth',), azimuth_data, azimuth_attrs),
+            'elevation': Variable(('elevation',), elevation_data, elevation_attrs),
+            'range': Variable(('range',), range_data, range_attrs),
         }
-
-        return coords
 
     def get_variables(self):
-        return FrozenDict(
-            (k1, v1)
-            for k1, v1 in {
-                **{
-                    k: v
-                    for list_item in [
-                        self.open_store_variable(k) for k in self.ds.moments
-                    ]
-                    for (k, v) in list_item.items()
-                },
-                **self.open_store_coordinates(self.ds.moments[0]),
-            }.items()
-        )
+        ds = self._acquire()
+        variables = {}
+        
+        if self.root:
+            # Add root variables like latitude, longitude, altitude
+            scan_metadata = ds.scan_metadata
+            variables.update({
+                'latitude': Variable((), float(scan_metadata.get('latitude')), get_latitude_attrs()),
+                'longitude': Variable((), float(scan_metadata.get('longitude')), get_longitude_attrs()),
+                'altitude': Variable((), float(scan_metadata.get('altitude')), get_altitude_attrs()),
+            })
+        else:
+            # Add moment variables and coordinates
+            for mom in ds.moments:
+                variables[mom] = self.open_store_variable(mom)
+                variables.update(self.open_store_coordinates(mom))
+        
+        return variables
 
     def get_attrs(self):
-        attributes = {
-            "scan_name": self.root.scan_metadata["scan_type"],
-            "instrument_name": self.root.scan_metadata["origin"],
-            "source": "Datamet",
-        }
-        return FrozenDict(attributes)
+        ds = self._acquire()
+        if self.root:
+            return {
+                'Conventions': 'CF/Radial',
+                'version': '1.0',
+                'title': 'DataMet radar data',
+                'institution': 'Unknown',
+                'references': 'Unknown',
+                'source': 'DataMet radar',
+                'history': f'Created {datetime.now()} from DataMet data',
+                'comment': '',
+            }
+        else:
+            return {}
 
 
 class DataMetBackendEntrypoint(BackendEntrypoint):
