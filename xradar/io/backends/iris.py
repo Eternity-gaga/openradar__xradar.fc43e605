@@ -398,15 +398,6 @@ def _unpack_dictionary(buffer, dictionary, rawdata=False, byte_order="<"):
 
     # iterate over sub dictionary and unpack/read/decode
     for k, v in sub.items():
-        if not rawdata:
-            # read/decode data
-            for k1 in ["read", "func"]:
-                try:
-                    data[k] = v[k1](data[k], **v[k1[0] + "kw"])
-                except KeyError:
-                    pass
-                except UnicodeDecodeError:
-                    pass
         # unpack sub dictionary
         try:
             data[k] = _unpack_dictionary(
