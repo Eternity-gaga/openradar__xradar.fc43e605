@@ -618,9 +618,9 @@ class FurunoStore(AbstractDataStore):
         # range
         start_range = 0
         if self.ds.version in [3, 103]:
-            range_step = self.ds.header["resolution_range_direction"] / 100
-        else:
             range_step = self.ds.header["resolution_range_direction"]
+        else:
+            range_step = self.ds.header["resolution_range_direction"] / 100
         stop_range = range_step * self.ds.header["number_range_direction_data"]
         rng = np.arange(
             start_range + range_step / 2,
