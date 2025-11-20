@@ -192,8 +192,8 @@ class DataMetFile:
                 self.data[sweep][moment] = self.get_moment(moment, sweep)
 
     def close(self):
-        # Clase tarfile
-        if self.tarfile is not None:
+        """Close the tarfile and release resources."""
+        if hasattr(self, 'tarfile') and self.tarfile:
             self.tarfile.close()
 
 
