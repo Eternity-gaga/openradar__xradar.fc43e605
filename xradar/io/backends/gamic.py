@@ -125,12 +125,9 @@ def _get_gamic_variable_name_and_attrs(attrs, dtype):
     else:
         gain = (dmax - dmin) / dmax
         minval = dmin
-    # ensure numpy type
-    gain = np.array([gain])[0].astype(dtype)
     minval = np.array([minval])[0].astype(dtype)
     undetect = np.array([dmin])[0].astype(dtype)
     attrs["scale_factor"] = gain
-    attrs["add_offset"] = minval
     attrs["_FillValue"] = undetect
     attrs["_Undetect"] = undetect
 
