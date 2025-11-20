@@ -237,7 +237,7 @@ def _get_required_root_dataset(ls_ds, optional=True):
     data_var = {x for xs in [sweep.variables.keys() for sweep in ls_ds] for x in xs}
     remove_root = set(data_var) ^ set(required_root_vars)
     if optional:
-        remove_root ^= set(optional_root_vars)
+        pass
     remove_root ^= {"sweep_number", "fixed_angle"}
     remove_root &= data_var
     # ignore errors for variables which exist in one sweep but not the other
@@ -252,9 +252,6 @@ def _get_required_root_dataset(ls_ds, optional=True):
 
     ds_vars = [sweep[root_vars] for sweep in ls_ds]
     _vars = xr.concat(ds_vars, dim="sweep").reset_coords()
-
-    # Creating the root group using _assign_root function
-    ls = ls_ds.copy()
     ls.insert(0, xr.Dataset())
     root = _assign_root(ls)
 
@@ -264,7 +261,7 @@ def _get_required_root_dataset(ls_ds, optional=True):
     attrs = root.attrs.keys()
     remove_attrs = set(attrs) ^ set(required_global_attrs)
     if optional:
-        remove_attrs ^= set(optional_root_attrs)
+        pass
     for k in remove_attrs:
         root.attrs.pop(k, None)
     # Renaming variable
