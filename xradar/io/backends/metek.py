@@ -578,53 +578,52 @@ class MRRBackendEntrypoint(BackendEntrypoint):
     description = "Backend for reading Metek MRR2 processed and raw data"
     url = "https://xradar.rtfd.io/en/latest/io.html#metek"
 
-    def open_dataset(
-        self,
-        filename_or_obj,
-        *,
-        mask_and_scale=True,
-        decode_times=True,
-        concat_characters=True,
-        decode_coords=True,
-        drop_variables=None,
-        use_cftime=None,
-        decode_timedelta=None,
-        format=None,
-        group="/",
-        invalid_netcdf=None,
-        phony_dims="access",
-        decode_vlen_strings=True,
-        first_dim="auto",
-        site_coords=True,
-        optional=True,
-    ):
-        store_entrypoint = StoreBackendEntrypoint()
-
+    def open_dataset(self, filename_or_obj, *, mask_and_scale=True,
+        decode_times=True, concat_characters=True, decode_coords=True,
+        drop_variables=None, use_cftime=None, decode_timedelta=None, format=
+        None, group='/', invalid_netcdf=None, phony_dims='access',
+        decode_vlen_strings=True, first_dim='auto', site_coords=True, optional=True
+        ):
+        """Open and decode a Metek MRR2 dataset from a file or file-like object.
+    
+        Parameters
+        ----------
+        filename_or_obj : str, Path, file-like or DataStore
+            Strings and Path objects are interpreted as a path to a local or remote
+            radar file.
+        group : str, optional
+            Group path. Defaults to '/'.
+        first_dim : str, optional
+            Can be ``time`` or ``auto`` first dimension. If set to ``auto``,
+            first dimension will be either ``azimuth`` or ``elevation`` depending on
+            type of sweep. Defaults to ``auto``.
+        site_coords : bool, optional
+            Attach radar site-coordinates to Dataset, defaults to ``True``.
+        **kwargs : dict
+            Additional keyword arguments passed on to xarray.open_dataset.
+        
+        Returns
+        -------
+        xarray.Dataset
+        """
+        # Open the data store
         store = MRR2DataStore.open(
             filename_or_obj,
-            format=format,
             group=group,
-            invalid_netcdf=invalid_netcdf,
-            phony_dims=phony_dims,
-            decode_vlen_strings=decode_vlen_strings,
+            first_dim=first_dim,
+            site_coords=site_coords,
         )
-
-        ds = store_entrypoint.open_dataset(
-            store,
-            mask_and_scale=mask_and_scale,
-            decode_times=decode_times,
-            concat_characters=concat_characters,
-            decode_coords=decode_coords,
-            drop_variables=drop_variables,
-            use_cftime=use_cftime,
-            decode_timedelta=decode_timedelta,
+    
+        # Create the dataset from the store
+        ds = xr.Dataset(
+            store.get_variables(),
+            attrs=store.get_attrs(),
         )
-
-        ds = ds.assign_coords({"range": ds.range})
-        ds = ds.assign_coords({"time": ds.time})
-        ds = ds.assign_coords({"velocity_bins": ds.velocity_bins})
-        ds.encoding["engine"] = "metek"
-
+    
+        # Handle time decoding if requested
+        if decode_times:
+            ds['time'] = xr.decode_cf(ds)['time']
+    
         return ds
 
 
