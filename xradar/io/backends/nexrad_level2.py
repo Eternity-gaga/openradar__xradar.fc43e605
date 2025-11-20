@@ -475,9 +475,29 @@ class NEXRADLevel2File(NEXRADRecordFile):
     @property
     def msg_5(self):
         """Retrieve MSG5 data."""
-        if self._msg_5_data is None:
-            self._msg_5_data = self.get_msg_5_data()
-        return self._msg_5_data
+        # get the record number from the meta header
+        recnum = self.meta_header["msg_5"][0]["record_number"]
+        self.init_record(recnum)
+        # skip header
+        self.rh.pos += LEN_MSG_HEADER + 12
+        # unpack msg header
+        msg_5 = _unpack_dictionary(
+            self._rh.read(LEN_MSG_5, width=1),
+            MSG_5,
+            self._rawdata,
+            byte_order=">",
+        )
+        msg_5["elevation_data"] = []
+        # unpack elevation cuts
+        for i in range(msg_5["number_elevation_cuts"]):
+            msg_5_elev = _unpack_dictionary(
+                self._rh.read(LEN_MSG_5_ELEV, width=1),
+                MSG_5_ELEV,
+                self._rawdata,
+                byte_order=">",
+            )
+            msg_5["elevation_data"].append(msg_5_elev)
+        return msg_5
 
     @property
     def data(self):
