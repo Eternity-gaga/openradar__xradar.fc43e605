@@ -732,7 +732,7 @@ class NEXRADLevel2File(NEXRADRecordFile):
                                 scale=2.0,
                                 offset=66.0,
                                 data_offset=(
-                                    msg_31_header["sur_pointer"] + LEN_MSG_HEADER + 12
+                                    msg_31_header["sur_pointer"] + 12
                                 ),
                             ),
                             "VEL": dict(
@@ -745,7 +745,7 @@ class NEXRADLevel2File(NEXRADRecordFile):
                                 ],
                                 offset=129.0,
                                 data_offset=(
-                                    msg_31_header["vel_pointer"] + LEN_MSG_HEADER + 12
+                                    msg_31_header["vel_pointer"] + 12
                                 ),
                             ),
                             "SW": dict(
@@ -756,7 +756,7 @@ class NEXRADLevel2File(NEXRADRecordFile):
                                 scale=2.0,
                                 offset=192.0,
                                 data_offset=(
-                                    msg_31_header["width_pointer"] + LEN_MSG_HEADER + 12
+                                    msg_31_header["width_pointer"] + 12
                                 ),
                             ),
                         }
