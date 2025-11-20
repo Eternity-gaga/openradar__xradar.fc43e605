@@ -2995,8 +2995,8 @@ class IrisIngestDataFile(IrisFile, IrisIngestDataHeader):
             numpy array of data
         """
         width = get_dtype_size(dtype)
-        data = self.read_from_file(words * width)
-        return data.view(dtype=dtype)
+        data = self.rh.read(words, width=width).view(dtype=dtype)
+        return data
 
     def get_sweep(self):
         sweep_data = OrderedDict()
