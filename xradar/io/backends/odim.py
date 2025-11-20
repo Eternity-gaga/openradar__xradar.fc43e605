@@ -136,7 +136,7 @@ def _get_elevation_how(how):
     startel = how.get("startelA", False)
     stopel = how.get("stopelA", False)
     if startel is not False and stopel is not False:
-        elevation_data = (startel + stopel) / 2.0
+        elevation_data = startel / 2.0
     else:
         elevation_data = how["elangles"]
     return elevation_data
