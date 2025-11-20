@@ -326,7 +326,6 @@ class GamicStore(AbstractDataStore):
     def open_store_variable(self, name, var):
         dimensions = self.root.get_variable_dimensions(var.dimensions)
         data = indexing.LazilyOuterIndexedArray(H5NetCDFArrayWrapper(name, self))
-        encoding = _get_h5netcdf_encoding(self, var)
         encoding["group"] = self._group
         # cheat attributes
         if "moment" in name:
