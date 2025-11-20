@@ -96,7 +96,7 @@ class XradarDataArrayAccessor(XradarAccessor):
             effective_radius_fraction=effective_radius_fraction,
         )
 
-    def add_crs(self) -> xr.DataArray:
+    def add_crs(self) ->xr.DataArray:
         """Add 'spatial_ref' coordinate derived from pyproj.CRS
 
         Returns
@@ -104,8 +104,8 @@ class XradarDataArrayAccessor(XradarAccessor):
         da : xr.DataArray
             DataArray including spatial_ref coordinate.
         """
-        ds = self.xarray_obj
-        return ds.pipe(add_crs)
+        radar = self.xarray_obj
+        return radar.pipe(add_crs)
 
     def get_crs(self):
         """Retrieve pyproj.CRS from 'spatial_ref' coordinate
