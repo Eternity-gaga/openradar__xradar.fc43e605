@@ -594,12 +594,6 @@ class RainbowArrayWrapper(BackendArray):
 class RainbowStore(AbstractDataStore):
     """Store for reading RAINBOW5 sweeps via wradlib."""
 
-    def __init__(self, manager, group=None):
-        self._manager = manager
-        self._group = int(group[6:])
-        self._filename = self.filename
-        self._need_time_recalc = False
-
     @classmethod
     def open(cls, filename, mode="r", group=None, **kwargs):
         manager = CachingFileManager(RainbowFile, filename, mode=mode, kwargs=kwargs)
