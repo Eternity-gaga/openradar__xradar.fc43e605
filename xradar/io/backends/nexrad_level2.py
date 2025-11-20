@@ -517,30 +517,57 @@ class NEXRADLevel2File(NEXRADRecordFile):
         sweep[mtype].update(data)
 
     def get_metadata_header(self):
-        """Get metadaata header"""
-        # data offsets
-        # ICD 2620010J
-        # 7.3.5 Metadata Record
-        # the above document will evolve over time
-        # please revisit and adopt accordingly
-        meta_headers = defaultdict(list)
-        rec = 0
-        # iterate over alle messages until type outside [2, 3, 5, 13, 15, 18, 32]
+        """Get metadata header containing messages 15, 13, 18, 3, 5 and 2."""
+        meta_header = {
+            "msg_15": [],
+            "msg_13": [],
+            "msg_18": [],
+            "msg_3": [],
+            "msg_5": [],
+            "msg_2": []
+        }
+    
+        # Start from beginning of file after volume header
+        self.filepos = 24
+    
         while True:
-            self.init_record(rec)
-            rec += 1
-            filepos = self.filepos
-            message_header = self.get_message_header()
-            # do not read zero blocks of data
-            if (mtype := message_header["type"]) == 0:
-                continue
-            # stop if first non meta header is found
-            if mtype not in [2, 3, 5, 13, 15, 18, 32]:
+            # Read message header
+            msg_header = self.get_message_header()
+        
+            # Check message type and process accordingly
+            msg_type = msg_header["type"]
+        
+            if msg_type == 15:  # RDA Clutter Map Data
+                # Skip message content for now
+                self.filepos += msg_header["size"] * 2
+                meta_header["msg_15"].append(msg_header)
+            elif msg_type == 13:  # RDA Clutter Filter Bypass Map
+                # Skip message content for now
+                self.filepos += msg_header["size"] * 2
+                meta_header["msg_13"].append(msg_header)
+            elif msg_type == 18:  # RDA Adaptable Parameters
+                # Skip message content for now
+                self.filepos += msg_header["size"] * 2
+                meta_header["msg_18"].append(msg_header)
+            elif msg_type == 3:  # RDA Performance/Maintenance Data
+                # Skip message content for now
+                self.filepos += msg_header["size"] * 2
+                meta_header["msg_3"].append(msg_header)
+            elif msg_type == 5:  # RDA Volume Coverage Data
+                # Store header and position for later processing
+                meta_header["msg_5"].append(msg_header)
+                # Skip message content for now
+                self.filepos += msg_header["size"] * 2
+            elif msg_type == 2:  # RDA Status Data
+                # Store header and position for later processing
+                meta_header["msg_2"].append(msg_header)
+                # This is the last metadata message
                 break
-            message_header["record_number"] = self.record_number
-            message_header["filepos"] = filepos
-            meta_headers[f"msg_{mtype}"].append(message_header)
-        return meta_headers
+            else:
+                # Skip unknown message types
+                self.filepos += msg_header["size"] * 2
+            
+        return meta_header
 
     def get_msg_5_data(self):
         """Get MSG5 data."""
