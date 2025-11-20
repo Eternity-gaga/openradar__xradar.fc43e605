@@ -72,11 +72,6 @@ def _get_h5group_names(filename, engine):
     if engine == "odim":
         groupname = "dataset"
         off = 1
-    elif engine == "gamic":
-        groupname = "scan"
-        off = 0
-    else:
-        raise ValueError(f"xradar: unknown engine `{engine}`.")
     with h5netcdf.File(filename, "r", decode_vlen_strings=True) as fh:
         groups = ["/".join(["", grp]) for grp in fh.groups if groupname in grp.lower()]
         # h5py/h5netcdf might return groups with alphanumeric sorting
