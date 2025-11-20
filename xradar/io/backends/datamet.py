@@ -169,15 +169,11 @@ class DataMetFile:
         # Note that DataMet uses 1-indexed but we switch to 0-indexed
         # as is done in other backends
         mom_path = os.path.join(".", mom, str(sweep + 1))
-        mom_medata = self.get_mom_metadata(mom, sweep)
-
-        bitplanes = 16 if mom == "PHIDP" else int(mom_medata["bitplanes"] or 8)
         nazim = int(mom_medata.get("nlines"))
         nrange = int(mom_medata.get("ncols"))
 
         dtype = np.uint16 if bitplanes == 16 else np.uint8
         data = self.extract_data(mom_path, dtype)
-        data = np.reshape(data, (nazim, nrange))
 
         return data
 
