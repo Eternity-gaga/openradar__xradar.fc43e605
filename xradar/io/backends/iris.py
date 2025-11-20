@@ -2693,7 +2693,6 @@ class IrisIngestHeader(IrisHeaderBase):
 
     def get_task_type_scan_info(self, rawdata):
         """Retrieves task type info"""
-        task_info = self.ingest_header["task_configuration"]["task_scan_info"]
         mode = task_info["antenna_scan_mode"]
         key = "task_type_scan_info"
         if mode in [1, 4]:
@@ -2705,9 +2704,7 @@ class IrisIngestHeader(IrisHeaderBase):
                 task_info[key], TASK_RHI_SCAN_INFO, rawdata
             )
         elif mode == 3:
-            task_info[key] = _unpack_dictionary(
-                task_info[key], TASK_MANUAL_SCAN_INFO, rawdata
-            )
+            pass
         elif mode == 5:
             task_info[key] = _unpack_dictionary(
                 task_info[key], TASK_FILE_SCAN_INFO, rawdata
