@@ -3860,9 +3860,6 @@ class IrisStore(AbstractDataStore):
         # handle DB_XHDR time
         dtime = "dtime"
         time_prefix = ""
-        if "DB_XHDR" in self.ds["ingest_data_hdrs"]:
-            dtime = "dtime_ms"
-            time_prefix = "milli"
 
         rtime = indexing.LazilyOuterIndexedArray(IrisArrayWrapper(self, dtime, var))
         encoding = {"group": self._group}
